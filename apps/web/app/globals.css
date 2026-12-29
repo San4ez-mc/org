@@ -54,3 +54,14 @@ summary { list-style-position: outside; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: hsl(var(--muted)); border-radius: 8px; border: 2px solid hsl(var(--background)); }
 ::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground)); }
+
+.org-dialog {
+  width: min(420px, calc(100vw - 32px));
+  padding: 0;
+  color: hsl(var(--foreground));
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  border-radius: 16px;
+  box-shadow: 0 24px 70px rgb(0 0 0 / 0.55);
+}
+.org-dialog::backdrop { background: rgb(5 8 14 / 0.65); backdrop-filter: blur(3px); }

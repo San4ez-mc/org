@@ -5,6 +5,7 @@ import type { OrgUnit, Member, Statistic } from '@/lib/api';
 import { updateOrgUnit, addDepartment, addPost, deleteUnit, moveUnit } from '@/app/company/[id]/actions';
 import PostPanel from '@/components/PostPanel';
 import PersonIcon from '@/components/PersonIcon';
+import Dialog, { type DialogSpec } from '@/components/Dialog';
 
 // #214 Міні-графік тренду статистики на картці одиниці.
 function Sparkline({ stat }: { stat: Statistic }) {
@@ -45,35 +46,51 @@ const PAEI_COLOR: Record<string, string> = { P: '#e07a7a', A: '#7a93d6', E: '#6b
 const COUNCIL = { name: 'Рада засновників', divisions: [7] };
 const CEO = { name: 'Виконавчий директор' };
 const DEPUTIES = [
-  { key: 'adm', name: 'Заступник з адміністративних питань', divisions: [1, 2, 3] },
-  { key: 'tech', name: 'Заступник з технічних питань', divisions: [4, 5] },
+  { key: 'adm', name: 'Заступник з адміністративних питань', divisions: [1, 2] },
+  { key: 'tech', name: 'Заступник з технічних питань', divisions: [3, 4, 5] },
   { key: 'public', name: 'Заступник по роботі з публікою', divisions: [6] },
 ];
 
 // Геометрія колонок. Лінії малюємо в SVG за обчисленими центрами: підганяти
 // з'єднання псевдоелементами на вкладених флексах — це щоразу нова халепа
 // при зміні висоти картки, а тут координати не залежать від вмісту.
-const COL_W = 250;
+const COL_W = 300;
+const COL_MIN = 52; // згорнута колонка
 const COL_GAP = 14;
-const BOARD_W = BOARD_ORDER.length * COL_W + (BOARD_ORDER.length - 1) * COL_GAP;
-const colX = (i: number) => i * (COL_W + COL_GAP) + COL_W / 2;
-const colOf = (boardNo: number) => BOARD_ORDER.indexOf(boardNo);
-/** Центр групи колонок — над ними стоїть керівник. */
-const groupX = (nos: number[]) => {
-  const xs = nos.map((n) => colX(colOf(n))).filter((x) => x >= COL_W / 2);
-  return xs.length ? (Math.min(...xs) + Math.max(...xs)) / 2 : 0;
-};
+const CHIEF_W = 230;
+
+/** Ширини й центри колонок з урахуванням згорнутих. */
+function layout(collapsed: number[]) {
+  const widths = BOARD_ORDER.map((n) => (collapsed.includes(n) ? COL_MIN : COL_W));
+  const centers: number[] = [];
+  let left = 0;
+  for (const w of widths) { centers.push(left + w / 2); left += w + COL_GAP; }
+  // Верхівка (чотири керівники в ряд) не може стати вужчою за свої картки.
+  const width = Math.max(left - COL_GAP, 4 * (CHIEF_W + 8));
+  const colX = (no: number) => centers[BOARD_ORDER.indexOf(no)];
+  /** Центр групи колонок — над ними стоїть керівник. */
+  const groupX = (nos: number[]) => (Math.min(...nos.map(colX)) + Math.max(...nos.map(colX))) / 2;
+  return { width, colX, groupX };
+}
+
+/** Розсуває картки керівників, щоб вони не наїжджали одна на одну й не виходили за борд. */
+function spread(xs: number[], width: number) {
+  const out: number[] = [];
+  xs.forEach((x, i) => out.push(Math.max(x, i ? out[i - 1] + CHIEF_W + 8 : CHIEF_W / 2)));
+  for (let i = out.length - 1; i >= 0; i--) out[i] = Math.min(out[i], i === out.length - 1 ? width - CHIEF_W / 2 : out[i + 1] - CHIEF_W - 8);
+  return out;
+}
 
 const LINE = 'hsl(var(--border))';
 
 /** Вертикальний відрізок від keeper вниз і горизонтальна планка до дітей. */
-function Connectors({ from, to, height }: { from: number; to: number[]; height: number }) {
+function Connectors({ from, to, height, width }: { from: number; to: number[]; height: number; width: number }) {
   if (!to.length) return null;
   const mid = height / 2;
   const left = Math.min(from, ...to);
   const right = Math.max(from, ...to);
   return (
-    <svg width={BOARD_W} height={height} style={{ display: 'block' }}>
+    <svg width={width} height={height} style={{ display: 'block' }}>
       <line x1={from} y1={0} x2={from} y2={mid} stroke={LINE} strokeWidth={1.5} />
       {to.length > 1 || to[0] !== from ? (
         <line x1={left} y1={mid} x2={right} y2={mid} stroke={LINE} strokeWidth={1.5} />
@@ -85,7 +102,7 @@ function Connectors({ from, to, height }: { from: number; to: number[]; height: 
 
 /** Коробка керівника, поставлена по центру своєї групи колонок. */
 function Chief({ x, name, holder }: { x: number; name: string; holder?: { name: string; isAgent?: boolean } }) {
-  const w = 230;
+  const w = CHIEF_W;
   return (
     <div
       style={{
@@ -115,14 +132,18 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
   const viewKey = `org_board_${companyId}`;
   const [restored, setRestored] = useState(false);
   const pos = useRef({ x: 0, y: 0 });
+  const [collapsed, setCollapsed] = useState<number[]>([]);
+  const toggle = (n: number) => setCollapsed((c) => (c.includes(n) ? c.filter((x) => x !== n) : [...c, n]));
+  const [dialog, setDialog] = useState<DialogSpec | null>(null);
   const saveView = (s: number) => {
-    try { localStorage.setItem(viewKey, JSON.stringify({ scale: s, ...pos.current })); } catch { /* приватне вікно */ }
+    try { localStorage.setItem(viewKey, JSON.stringify({ scale: s, collapsed, ...pos.current })); } catch { /* приватне вікно */ }
   };
   useEffect(() => {
     try {
       const v = JSON.parse(localStorage.getItem(viewKey) ?? '{}');
       if (v.scale >= 0.4 && v.scale <= 1.6) setScale(v.scale);
       pos.current = { x: Number(v.x) || 0, y: Number(v.y) || 0 };
+      if (Array.isArray(v.collapsed)) setCollapsed(v.collapsed.filter((n: unknown) => BOARD_ORDER.includes(n as number)));
     } catch { /* зіпсоване значення — лишаємо типове */ }
     setRestored(true);
   }, [viewKey]);
@@ -132,7 +153,7 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
   }, [restored]);
   useEffect(() => {
     if (restored) saveView(scale);
-  }, [scale, restored]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [scale, collapsed, restored]); // eslint-disable-line react-hooks/exhaustive-deps
   const [openPostId, setOpenPostId] = useState<string | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -192,9 +213,17 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
 
   const btn = { width: 30, height: 30, borderRadius: 8, border: '1px solid hsl(var(--border))', background: 'hsl(var(--card))', color: 'hsl(var(--foreground))', cursor: 'pointer', fontSize: 16 } as const;
 
+  const { width: boardW, colX, groupX } = layout(collapsed);
+  const chiefs = spread(DEPUTIES.map((d) => groupX(d.divisions)), boardW);
+  const directorAt = spread([groupX(COUNCIL.divisions), groupX(DEPUTIES.flatMap((d) => d.divisions))], boardW);
+
+  const askDelete = (p: OrgUnit) => setDialog({
+    title: `Видалити посаду «${p.name}»?`, note: 'Посада зникне зі схеми.', action: 'Видалити', danger: true,
+    run: () => deleteUnit(companyId, p.id),
+  });
+
   const PostChip = ({ p }: { p: OrgUnit }) => {
     const people = peopleOf(p.id);
-    const [, startDel] = useTransition();
     return (
       <div
         draggable
@@ -231,7 +260,7 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
         </button>
         <button
           title="Видалити посаду"
-          onClick={() => { if (confirm(`Видалити посаду «${p.name}»?`)) startDel(() => deleteUnit(companyId, p.id)); }}
+          onClick={() => askDelete(p)}
           style={{ background: 'none', border: 'none', color: 'hsl(var(--muted-foreground))', cursor: 'pointer', padding: 0, fontSize: 13, lineHeight: 1 }}
         >
           ×
@@ -240,35 +269,26 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
     );
   };
 
-  const AddDept = ({ divisionId }: { divisionId: string }) => {
-    const [, start] = useTransition();
-    return (
-      <button
-        onClick={() => { const name = prompt('Назва відділу')?.trim(); if (name) start(() => addDepartment(companyId, divisionId, name)); }}
-        style={{ background: 'none', border: '1px dashed hsl(var(--border))', color: 'hsl(var(--muted-foreground))', borderRadius: 6, padding: '3px 7px', fontSize: 11, cursor: 'pointer', width: '100%', marginTop: 4 }}
-      >
-        + відділ
-      </button>
-    );
-  };
+  const addButton = { background: 'none', border: '1px dashed hsl(var(--border))', color: 'hsl(var(--muted-foreground))', borderRadius: 6, padding: '4px 7px', fontSize: 11, cursor: 'pointer', width: '100%' } as const;
+  const nameOf = (id: string) => units.find((u) => u.id === id)?.name ?? '';
 
-  const AddPost = ({ parentId }: { parentId: string }) => {
-    const [adding, setAdding] = useState(false);
-    const [name, setName] = useState('');
-    const [, startAdd] = useTransition();
-    if (!adding) return <button onClick={() => setAdding(true)} style={{ background: 'none', border: '1px dashed hsl(var(--border))', color: 'hsl(var(--muted-foreground))', borderRadius: 6, padding: '3px 7px', fontSize: 11, cursor: 'pointer', width: '100%', marginTop: 2 }}>+ посада</button>;
-    return (
-      <input
-        autoFocus
-        value={name}
-        placeholder="Назва посади"
-        onChange={(e) => setName(e.target.value)}
-        onBlur={() => setAdding(false)}
-        onKeyDown={(e) => { if (e.key === 'Enter' && name.trim()) { startAdd(() => addPost(companyId, parentId, name.trim())); setName(''); setAdding(false); } if (e.key === 'Escape') setAdding(false); }}
-        style={{ fontSize: 11.5, background: 'hsl(var(--background))', border: '1px solid hsl(var(--primary))', borderRadius: 6, padding: '3px 6px', width: '100%', marginTop: 2 }}
-      />
-    );
-  };
+  const AddDept = ({ divisionId }: { divisionId: string }) => (
+    <button
+      onClick={() => setDialog({ title: 'Новий відділ', note: `Відділення «${nameOf(divisionId)}»`, field: { label: 'Назва відділу', placeholder: 'Наприклад, Відділ підтримки' }, action: 'Створити відділ', run: (name) => addDepartment(companyId, divisionId, name) })}
+      style={{ ...addButton, marginTop: 4 }}
+    >
+      + відділ
+    </button>
+  );
+
+  const AddPost = ({ parentId }: { parentId: string }) => (
+    <button
+      onClick={() => setDialog({ title: 'Нова посада', note: `Де стоїть: «${nameOf(parentId)}»`, field: { label: 'Назва посади', placeholder: 'Наприклад, Менеджер з продажу' }, action: 'Створити посаду', run: (name) => addPost(companyId, parentId, name) })}
+      style={{ ...addButton, marginTop: 2 }}
+    >
+      + посада
+    </button>
+  );
 
   return (
     <div>
@@ -278,6 +298,7 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
         <span style={{ fontSize: 13, color: 'hsl(var(--muted-foreground))', width: 44, textAlign: 'center' }}>{Math.round(scale * 100)}%</span>
         <button style={btn} onClick={() => setScale((s) => Math.min(1.6, +(s + 0.1).toFixed(2)))} title="Збільшити">+</button>
         <button style={{ ...btn, width: 'auto', padding: '0 10px', fontSize: 12 }} onClick={() => setScale(1)}>Скинути</button>
+        {collapsed.length > 0 && <button style={{ ...btn, width: 'auto', padding: '0 10px', fontSize: 12 }} onClick={() => setCollapsed([])}>Розгорнути всі</button>}
         <button style={{ ...btn, width: 'auto', padding: '0 10px', fontSize: 12 }} disabled={exporting} onClick={() => exportBoard('png')} title="Експорт у PNG">{exporting ? '…' : 'PNG'}</button>
         <button style={{ ...btn, width: 'auto', padding: '0 10px', fontSize: 12 }} disabled={exporting} onClick={() => exportBoard('svg')} title="Експорт у SVG">SVG</button>
         <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'hsl(var(--muted-foreground))', cursor: 'pointer' }}>
@@ -301,13 +322,13 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
         <div style={{ transform: `scale(${scale})`, transformOrigin: 'top left', width: 'max-content', transition: 'transform 0.12s' }}>
           <div ref={boardRef} style={{ width: 'max-content', background: 'hsl(var(--background))', padding: 4 }}>
           {/* ── Верхівка: рада засновників і виконавчий директор ── */}
-          <div style={{ position: 'relative', width: BOARD_W, height: 46 }}>
+          <div style={{ position: 'relative', width: boardW, height: 46 }}>
             {/* Рада засновників стоїть над 7-м відділенням і звʼязана з директором. */}
-            <div style={{ position: 'absolute', left: groupX(COUNCIL.divisions), width: groupX(DEPUTIES.flatMap((d) => d.divisions)) - groupX(COUNCIL.divisions), top: 17, height: 1.5, background: LINE }} />
-            <Chief x={groupX(COUNCIL.divisions)} name={COUNCIL.name} />
+            <div style={{ position: 'absolute', left: directorAt[0], width: directorAt[1] - directorAt[0], top: 17, height: 1.5, background: LINE }} />
+            <Chief x={directorAt[0]} name={COUNCIL.name} />
             {/* Якщо в компанії є своя назва першої особи (напр. «Генеральний директор») — показуємо її. */}
             <Chief
-              x={groupX(DEPUTIES.flatMap((d) => d.divisions))}
+              x={directorAt[1]}
               name={leadership.find((p) => /директор/i.test(p.name))?.name ?? CEO.name}
               holder={showPeople ? peopleOf((leadership.find((p) => /директор/i.test(p.name)) ?? leadership[0])?.id ?? '')[0] : undefined}
             />
@@ -315,21 +336,22 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
 
           {/* Директор → заступники. Рада засновників іде вниз своєю лінією. */}
           <Connectors
-            from={groupX(DEPUTIES.flatMap((d) => d.divisions))}
-            to={DEPUTIES.map((d) => groupX(d.divisions))}
+            from={directorAt[1]}
+            to={chiefs}
             height={22}
+            width={boardW}
           />
 
-          <div style={{ position: 'relative', width: BOARD_W, height: 46 }}>
-            {DEPUTIES.map((d) => <Chief key={d.key} x={groupX(d.divisions)} name={d.name} />)}
+          <div style={{ position: 'relative', width: boardW, height: 46 }}>
+            {DEPUTIES.map((d, i) => <Chief key={d.key} x={chiefs[i]} name={d.name} />)}
           </div>
 
           {/* Заступники і рада → свої відділення */}
-          <svg width={BOARD_W} height={22} style={{ display: 'block' }}>
-            {[{ from: groupX(COUNCIL.divisions), to: COUNCIL.divisions },
-              ...DEPUTIES.map((d) => ({ from: groupX(d.divisions), to: d.divisions }))]
+          <svg width={boardW} height={22} style={{ display: 'block' }}>
+            {[{ from: directorAt[0], to: COUNCIL.divisions },
+              ...DEPUTIES.map((d, i) => ({ from: chiefs[i], to: d.divisions }))]
               .map(({ from, to }) => {
-                const xs = to.map((n) => colX(colOf(n)));
+                const xs = to.map(colX);
                 return (
                   <g key={from}>
                     <line x1={from} y1={0} x2={from} y2={11} stroke={LINE} strokeWidth={1.5} />
@@ -340,20 +362,32 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
               })}
           </svg>
 
-          <div style={{ display: 'flex', gap: COL_GAP, alignItems: 'stretch', width: BOARD_W }}>
+          <div style={{ display: 'flex', gap: COL_GAP, alignItems: 'stretch', width: boardW }}>
             {BOARD_ORDER.map((n) => {
               const d = byBoard(n);
               if (!d) return null;
               const role = DIVISION_PAEI[n];
               const depts = childrenOf(d.id, 'DEPARTMENT');
               const posts = childrenOf(d.id, 'POST');
+              if (collapsed.includes(n)) {
+                return (
+                  <button key={d.id} onClick={() => toggle(n)} title={`Розгорнути: ${d.name}`} aria-label={`Розгорнути відділення ${d.name}`} aria-expanded={false}
+                    style={{ width: COL_MIN, flex: `0 0 ${COL_MIN}px`, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, padding: '12px 0', cursor: 'pointer', color: 'inherit', background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderTop: `3px solid ${PAEI_COLOR[role]}`, borderRadius: 10 }}>
+                    <span aria-hidden>▸</span>
+                    <span style={{ writingMode: 'vertical-rl', fontSize: 13, fontWeight: 700 }}>{`${n}. ${d.name}`}</span>
+                  </button>
+                );
+              }
               return (
                 <div key={d.id} style={{ width: COL_W, flex: `0 0 ${COL_W}px`, background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 10, borderTop: `3px solid ${PAEI_COLOR[role]}`, padding: 12, display: 'flex', flexDirection: 'column' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <Editable companyId={companyId} unitId={d.id} field="name" value={`${n}. ${d.name}`} bold />
                     <span className={`paei-${role}`} style={{ fontSize: 10, padding: '1px 6px', borderRadius: 5 }}>{role}</span>
                     <a href={`/company/${companyId}/instructions?div=${d.id}`} title={`Інструкції відділення «${d.name}»`} aria-label={`Інструкції відділення ${d.name}`} style={{ textDecoration: 'none', fontSize: 14, marginLeft: 'auto' }}>📄</a>
+                    <button title="Редагувати відділення" aria-label={`Редагувати відділення ${d.name}`} onClick={() => setEditId(d.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontSize: 13 }}>✏️</button>
+                    <button title="Згорнути колонку" aria-label={`Згорнути відділення ${d.name}`} aria-expanded onClick={() => toggle(n)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '0 2px', fontSize: 14, color: 'hsl(var(--muted-foreground))' }}>◂</button>
                   </div>
+                  <DeptHead head={members.find((m) => m.id === d.headMemberId)} label="Керівник відділення" empty="Керівника поки немає" />
                   {statOf(d.id) && <Sparkline stat={statOf(d.id)!} />}
 
                   {/* Відділи висять на спині відділення — видно, що вони його частина,
@@ -427,7 +461,7 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
               На плакатах Висоцького ЦКП стоїть окремим рядом під колонками, а не
               дрібним текстом усередині. Так його видно як обіцянку відділення,
               і порожній ЦКП одразу впадає в око. */}
-          <div style={{ display: 'flex', gap: COL_GAP, alignItems: 'stretch', width: BOARD_W, marginTop: 10 }}>
+          <div style={{ display: 'flex', gap: COL_GAP, alignItems: 'stretch', width: boardW, marginTop: 10 }}>
             {BOARD_ORDER.map((n) => {
               const d = byBoard(n);
               if (!d) return <div key={n} style={{ width: COL_W, flex: `0 0 ${COL_W}px` }} />;
@@ -451,7 +485,7 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
 
           <div
             style={{
-              width: BOARD_W, boxSizing: 'border-box', marginTop: 10,
+              width: boardW, boxSizing: 'border-box', marginTop: 10,
               background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))',
               borderRadius: 8, padding: '10px 14px', textAlign: 'center',
             }}
@@ -468,6 +502,7 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
       {editId && units.find((u) => u.id === editId) && (
         <UnitEditor companyId={companyId} unit={units.find((u) => u.id === editId)!} units={units} members={members} onClose={() => setEditId(null)} />
       )}
+      {dialog && <Dialog spec={dialog} onClose={() => setDialog(null)} />}
       {openPostId && (() => {
         const post = units.find((u) => u.id === openPostId);
         return post ? (
@@ -479,18 +514,20 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
 }
 
 /** Відповідальний за відділ: людина чи агент. */
-function DeptHead({ head }: { head?: Member }) {
+function DeptHead({ head, label = 'Відповідальний', empty = 'Відповідального поки немає' }: { head?: Member; label?: string; empty?: string }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 5, margin: '5px 0', fontSize: 11.5, color: 'hsl(var(--muted-foreground))' }}>
       <PersonIcon agent={head?.isAgent} vacant={!head} />
-      <span>{head ? `Відповідальний: ${head.firstName} ${head.lastName ?? ''}`.trim() : 'Відповідального поки немає'}</span>
+      <span>{head ? `${label}: ${head.firstName} ${head.lastName ?? ''}`.trim() : empty}</span>
     </div>
   );
 }
 
 /** Редактор відділу чи посади (олівець на картці). */
 function UnitEditor({ companyId, unit, units, members, onClose }: { companyId: string; unit: OrgUnit; units: OrgUnit[]; members: Member[]; onClose: () => void }) {
+  const isDivision = unit.type === 'DIVISION';
   const isDept = unit.type === 'DEPARTMENT';
+  const hasHead = isDept || isDivision;
   const [name, setName] = useState(unit.name);
   const [ckp, setCkp] = useState(unit.ckp ?? '');
   const [head, setHead] = useState(unit.headMemberId ?? '');
@@ -506,8 +543,8 @@ function UnitEditor({ companyId, unit, units, members, onClose }: { companyId: s
       await updateOrgUnit(companyId, unit.id, {
         name: name.trim(),
         ckp,
-        ...(isDept && { headMemberId: head || null }),
-        ...(parent && parent !== unit.parentId && { parentId: parent }),
+        ...(hasHead && { headMemberId: head || null }),
+        ...(!isDivision && parent && parent !== unit.parentId && { parentId: parent }),
       });
       onClose();
     } catch (e) {
@@ -518,16 +555,18 @@ function UnitEditor({ companyId, unit, units, members, onClose }: { companyId: s
   return (
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
       <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(440px, 100%)', background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 12, padding: 18 }}>
-        <div style={{ fontSize: 15, fontWeight: 700 }}>{isDept ? 'Редагувати відділ' : 'Редагувати посаду'}</div>
+        <div style={{ fontSize: 15, fontWeight: 700 }}>{isDivision ? 'Редагувати відділення' : isDept ? 'Редагувати відділ' : 'Редагувати посаду'}</div>
         <label style={label}>Назва<input value={name} onChange={(e) => setName(e.target.value)} style={field} /></label>
         <label style={label}>ЦКП<textarea rows={3} value={ckp} onChange={(e) => setCkp(e.target.value)} style={field} /></label>
-        <label style={label}>
-          {isDept ? 'Відділення' : 'Де стоїть'}
-          <select value={parent} onChange={(e) => setParent(e.target.value)} style={field}>
-            {parents.map((u) => <option key={u.id} value={u.id}>{u.type === 'DIVISION' ? `${u.boardNo}. ${u.name}` : `— ${u.name}`}</option>)}
-          </select>
-        </label>
-        {isDept && (
+        {!isDivision && (
+          <label style={label}>
+            {isDept ? 'Відділення' : 'Де стоїть'}
+            <select value={parent} onChange={(e) => setParent(e.target.value)} style={field}>
+              {parents.map((u) => <option key={u.id} value={u.id}>{u.type === 'DIVISION' ? `${u.boardNo}. ${u.name}` : `— ${u.name}`}</option>)}
+            </select>
+          </label>
+        )}
+        {hasHead && (
           <label style={label}>
             Відповідальний
             <select value={head} onChange={(e) => setHead(e.target.value)} style={field}>

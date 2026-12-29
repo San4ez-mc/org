@@ -2,6 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import type { AnalyzeReport } from '@/lib/drive-types';
 import { canSeeCompany, currentAccess } from '@/lib/access';
+import { getInstructionRecords } from '@/lib/api';
 
 const BASE = process.env.ORG_API_URL ?? 'http://127.0.0.1:4100/api';
 const TOKEN = process.env.ORG_API_TOKEN ?? '';
@@ -361,4 +362,13 @@ export async function savePostInstruction(companyId: string, postUnitId: string,
   const own = await getPostInstructions(companyId, postUnitId);
   if (!own.some((i) => i.id === instructionId)) throw new Error('Інструкцію не знайдено');
   await call(`/instruction-records/${instructionId}`, 'PATCH', { ...data, author: 'пульт' });
+}
+
+export async function setInstructionAccess(companyId: string, instructionId: string, accessPostIds: string[]) {
+  // Маршрут запису не містить компанії, тому доступ і приналежність перевіряємо тут.
+  if (!canSeeCompany(await currentAccess(), companyId)) throw new Error('Немає доступу до цієї компанії');
+  const own = await getInstructionRecords(companyId);
+  if (!own.some((i) => i.id === instructionId)) throw new Error('Інструкцію не знайдено');
+  await call(`/instruction-records/${instructionId}`, 'PATCH', { accessPostIds, author: 'пульт' });
+  revalidatePath(`/company/${companyId}/instructions`);
 }

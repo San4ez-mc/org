@@ -1,6 +1,7 @@
 import { getCompany, getInstructions, getInstructionRecords } from '@/lib/api';
 import CompanyHeader from '@/components/CompanyTabs';
 import DriveTree from '@/components/DriveTree';
+import AccessPicker from '@/components/AccessPicker';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,6 +35,9 @@ export default async function InstructionsPage({ params, searchParams }: { param
   const accessOf = (r: (typeof records)[number]) => (r.accessPostIds.length ? r.accessPostIds : r.postUnitId ? [r.postUnitId] : []);
   const shown = scope ? records.filter((r) => [r.postUnitId, ...accessOf(r)].some((id) => within(id, scope.id))) : records;
   const base = `/company/${params.id}/instructions`;
+  const groups = divisions
+    .map((d) => ({ name: `${d.boardNo}. ${d.name}`, posts: units.filter((u) => u.type === 'POST' && within(u.id, d.id)).map((u) => ({ id: u.id, name: u.name })) }))
+    .filter((g) => g.posts.length);
   const chip = (active: boolean) => ({ fontSize: 12, padding: '5px 10px', borderRadius: 999, textDecoration: 'none', color: 'inherit', border: `1px solid ${active ? 'hsl(var(--primary))' : 'hsl(var(--border))'}`, background: active ? 'hsl(var(--muted))' : 'transparent' }) as const;
 
   return (
@@ -69,6 +73,7 @@ export default async function InstructionsPage({ params, searchParams }: { param
           ) : r.driveDocId ? (
             <a href={`https://docs.google.com/document/d/${r.driveDocId}`} target="_blank" rel="noreferrer" style={{ fontSize: 13 }}>Відкрити на Drive</a>
           ) : null}
+          <AccessPicker companyId={params.id} instructionId={r.id} groups={groups} checked={accessOf(r)} />
         </details>
       ))}
 
