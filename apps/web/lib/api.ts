@@ -83,6 +83,7 @@ export interface Member {
   email: string | null;
   birthDate: string | null;
   photoUrl: string | null;
+  isAgent?: boolean;
   role: string;
   posts: MemberPost[];
 }

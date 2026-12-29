@@ -1,9 +1,10 @@
 'use client';
-import { useRef, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { toPng, toSvg } from 'html-to-image';
 import type { OrgUnit, Member, Statistic } from '@/lib/api';
 import { updateOrgUnit, addPost, deleteUnit, moveUnit } from '@/app/company/[id]/actions';
 import PostPanel from '@/components/PostPanel';
+import PersonIcon from '@/components/PersonIcon';
 
 // #214 Міні-графік тренду статистики на картці одиниці.
 function Sparkline({ stat }: { stat: Statistic }) {
@@ -83,7 +84,7 @@ function Connectors({ from, to, height }: { from: number; to: number[]; height: 
 }
 
 /** Коробка керівника, поставлена по центру своєї групи колонок. */
-function Chief({ x, name, holder }: { x: number; name: string; holder?: string }) {
+function Chief({ x, name, holder }: { x: number; name: string; holder?: { name: string; isAgent?: boolean } }) {
   const w = 230;
   return (
     <div
@@ -94,7 +95,11 @@ function Chief({ x, name, holder }: { x: number; name: string; holder?: string }
       }}
     >
       <div style={{ fontSize: 12, fontWeight: 600, lineHeight: 1.25 }}>{name}</div>
-      {holder && <div style={{ fontSize: 11, color: 'hsl(var(--muted-foreground))', marginTop: 2 }}>{holder}</div>}
+      {holder && (
+        <div style={{ fontSize: 11, color: 'hsl(var(--muted-foreground))', marginTop: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+          <PersonIcon agent={holder.isAgent} /> {holder.name}
+        </div>
+      )}
     </div>
   );
 }
@@ -105,6 +110,29 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
   const [scale, setScale] = useState(1);
   const [showPeople, setShowPeople] = useState(true);
   const boardRef = useRef<HTMLDivElement>(null);
+  // Масштаб і положення схеми — зручність конкретного браузера, окремо на кожну компанію.
+  const viewRef = useRef<HTMLDivElement>(null);
+  const viewKey = `org_board_${companyId}`;
+  const [restored, setRestored] = useState(false);
+  const pos = useRef({ x: 0, y: 0 });
+  const saveView = (s: number) => {
+    try { localStorage.setItem(viewKey, JSON.stringify({ scale: s, ...pos.current })); } catch { /* приватне вікно */ }
+  };
+  useEffect(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem(viewKey) ?? '{}');
+      if (v.scale >= 0.4 && v.scale <= 1.6) setScale(v.scale);
+      pos.current = { x: Number(v.x) || 0, y: Number(v.y) || 0 };
+    } catch { /* зіпсоване значення — лишаємо типове */ }
+    setRestored(true);
+  }, [viewKey]);
+  useEffect(() => {
+    // Прокрутку відновлюємо після того, як масштаб уже застосовано (є що прокручувати).
+    if (restored) viewRef.current?.scrollTo(pos.current.x, pos.current.y);
+  }, [restored]);
+  useEffect(() => {
+    if (restored) saveView(scale);
+  }, [scale, restored]); // eslint-disable-line react-hooks/exhaustive-deps
   const [openPostId, setOpenPostId] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
 
@@ -154,8 +182,8 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
   const childrenOf = (id: string, t: OrgUnit['type']) => units.filter((u) => u.parentId === id && u.type === t);
 
   // Люди на посаді
-  const peopleOf = (postId: string): string[] =>
-    members.filter((m) => m.posts.some((p) => p.postUnitId === postId)).map((m) => `${m.firstName} ${m.lastName ?? ''}`.trim());
+  const peopleOf = (postId: string): { name: string; isAgent?: boolean }[] =>
+    members.filter((m) => m.posts.some((p) => p.postUnitId === postId)).map((m) => ({ name: `${m.firstName} ${m.lastName ?? ''}`.trim(), isAgent: m.isAgent }));
 
   const admin = byBoard(7);
   const leadership = admin ? childrenOf(admin.id, 'POST') : [];
@@ -174,8 +202,16 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
         style={{ fontSize: 11.5, background: 'hsl(var(--muted))', borderRadius: 6, padding: '3px 7px', marginBottom: 4, display: 'flex', justifyContent: 'space-between', gap: 6, cursor: 'grab', opacity: draggedPost?.id === p.id ? 0.4 : 1 }}
       >
         <span onClick={() => setOpenPostId(p.id)} style={{ cursor: 'pointer' }} title="Відкрити посаду та інструкцію">
-          {p.name}
-          {showPeople && <span style={{ color: 'hsl(var(--muted-foreground))' }}> · {people.length ? people.join(', ') : 'вакансія'}</span>}
+          <span style={{ display: 'block', fontWeight: 600 }}>{p.name}</span>
+          {showPeople && (people.length ? people.map((h) => (
+            <span key={h.name} style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 3, color: 'hsl(var(--muted-foreground))' }}>
+              <PersonIcon agent={h.isAgent} /> {h.name}
+            </span>
+          )) : (
+            <span style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 3, color: 'hsl(var(--muted-foreground))' }}>
+              <PersonIcon vacant /> вакансія
+            </span>
+          ))}
         </span>
         <button
           title="Видалити посаду"
@@ -229,7 +265,11 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
         </div>
       </div>
 
-      <div style={{ overflow: 'auto', border: '1px solid hsl(var(--border))', borderRadius: 'var(--radius)', background: 'hsl(var(--background))', padding: 16 }}>
+      <div
+        ref={viewRef}
+        onScroll={(e) => { if (!restored) return; pos.current = { x: e.currentTarget.scrollLeft, y: e.currentTarget.scrollTop }; saveView(scale); }}
+        style={{ overflow: 'auto', border: '1px solid hsl(var(--border))', borderRadius: 'var(--radius)', background: 'hsl(var(--background))', padding: 16 }}
+      >
         <div style={{ transform: `scale(${scale})`, transformOrigin: 'top left', width: 'max-content', transition: 'transform 0.12s' }}>
           <div ref={boardRef} style={{ width: 'max-content', background: 'hsl(var(--background))', padding: 4 }}>
           {/* ── Верхівка: рада засновників і виконавчий директор ── */}
@@ -392,7 +432,7 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
       {openPostId && (() => {
         const post = units.find((u) => u.id === openPostId);
         return post ? (
-          <PostPanel companyId={companyId} post={post} people={peopleOf(post.id)} onClose={() => setOpenPostId(null)} />
+          <PostPanel companyId={companyId} post={post} people={peopleOf(post.id).map((h) => h.name)} onClose={() => setOpenPostId(null)} />
         ) : null;
       })()}
     </div>

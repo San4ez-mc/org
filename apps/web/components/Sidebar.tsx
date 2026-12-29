@@ -1,4 +1,5 @@
 'use client';
+import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 
 interface Item { icon: string; label: string; href: string; active: boolean }
@@ -31,39 +32,61 @@ export default function Sidebar({ isSuperadmin }: { isSuperadmin?: boolean }) {
       ]
     : [];
 
+  // Згорнутий стан — зручність конкретного браузера, тому localStorage (і лише після монтування).
+  const [open, setOpen] = useState(true);
+  useEffect(() => {
+    try { setOpen(localStorage.getItem('org_menu') !== 'closed'); } catch { /* приватне вікно */ }
+  }, []);
+  const toggle = () => {
+    setOpen(!open);
+    try { localStorage.setItem('org_menu', open ? 'closed' : 'open'); } catch { /* ignore */ }
+  };
+  const width = open ? 210 : 52;
+
   return (
     <nav
       style={{
-        width: 72, flex: '0 0 72px', borderRight: '1px solid hsl(var(--border))',
-        background: 'hsl(var(--card))', padding: '12px 6px',
-        display: 'flex', flexDirection: 'column', gap: 4,
+        width, flex: `0 0 ${width}px`, borderRight: '1px solid hsl(var(--border))',
+        background: 'hsl(var(--card))', padding: '8px 6px', boxSizing: 'border-box',
+        display: 'flex', flexDirection: 'column', gap: 2, transition: 'width 0.15s, flex-basis 0.15s',
       }}
     >
-      {globalItems.map((it) => <NavLink key={it.label} item={it} />)}
+      <button
+        onClick={toggle}
+        title={open ? 'Згорнути меню' : 'Розгорнути меню'}
+        aria-expanded={open}
+        style={{
+          alignSelf: open ? 'flex-end' : 'center', background: 'none', border: 'none', cursor: 'pointer',
+          color: 'hsl(var(--muted-foreground))', fontSize: 14, padding: '4px 8px', marginBottom: 4,
+        }}
+      >
+        {open ? '«' : '»'}
+      </button>
+
+      {globalItems.map((it) => <NavLink key={it.label} item={it} open={open} />)}
 
       {companyId && (
-        <div style={{ borderTop: '1px solid hsl(var(--border))', margin: '8px 4px 6px' }} />
+        <div style={{ borderTop: '1px solid hsl(var(--border))', margin: '6px 4px' }} />
       )}
 
-      {companyItems.map((it) => <NavLink key={it.label} item={it} />)}
+      {companyItems.map((it) => <NavLink key={it.label} item={it} open={open} />)}
     </nav>
   );
 }
 
-function NavLink({ item }: { item: Item }) {
+function NavLink({ item, open }: { item: Item; open: boolean }) {
   return (
     <a href={item.href} title={item.label} style={{ textDecoration: 'none' }}>
       <div
         style={{
-          display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
-          padding: '9px 2px', borderRadius: 8,
+          display: 'flex', alignItems: 'center', justifyContent: open ? 'flex-start' : 'center', gap: 10,
+          padding: open ? '7px 10px' : '7px 0', borderRadius: 8, whiteSpace: 'nowrap', overflow: 'hidden',
           background: item.active ? 'hsl(var(--muted))' : 'transparent',
           color: item.active ? 'hsl(var(--foreground))' : 'hsl(var(--muted-foreground))',
-          borderLeft: item.active ? '2px solid hsl(var(--primary))' : '2px solid transparent',
         }}
       >
-        <span style={{ fontSize: 18 }}>{item.icon}</span>
-        <span style={{ fontSize: 9.5, textAlign: 'center', lineHeight: 1.1 }}>{item.label}</span>
+        <span style={{ fontSize: 14, width: 18, textAlign: 'center', flex: '0 0 18px' }}>{item.icon}</span>
+        {open && <span style={{ fontSize: 13, fontWeight: item.active ? 600 : 400 }}>{item.label}</span>}
       </div>
     </a>
   );
