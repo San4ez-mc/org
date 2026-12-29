@@ -45,8 +45,7 @@ export default async function InstructionsPage({ params, searchParams }: { param
     !r.postUnitId // загальна — всім
     || within(scope!.id, r.postUnitId) // успадкована згори
     || [r.postUnitId, ...r.accessPostIds].some((id) => within(id, scope!.id)); // своя, нижча або відкрита галочкою
-  const shown = (scope ? records.filter(applies) : records).slice().sort((x, y) => levelOf(x) - levelOf(y) || x.title.localeCompare(y.title, 'uk'));
-  const LEVELS = ['Для всієї компанії', 'Відділення', 'Відділи', 'Посади'];
+  const shown = (scope ? records.filter(applies) : records).slice().sort((x, y) => x.title.localeCompare(y.title, 'uk'));
   const reach = (r: (typeof records)[number]) => {
     const extra = r.accessPostIds.filter((id) => !inherited(r).includes(id));
     const where = !r.postUnitId ? 'усі посади' : levelOf(r) === 3 ? names([r.postUnitId]) : `усі посади: ${names([r.postUnitId])}`;
@@ -58,30 +57,8 @@ export default async function InstructionsPage({ params, searchParams }: { param
     .filter((g) => g.posts.length);
   const chip = (active: boolean) => ({ fontSize: 12, padding: '5px 10px', borderRadius: 999, textDecoration: 'none', color: 'inherit', border: `1px solid ${active ? 'hsl(var(--primary))' : 'hsl(var(--border))'}`, background: active ? 'hsl(var(--muted))' : 'transparent' }) as const;
 
-  return (
-    <div>
-      <CompanyHeader company={company} />
-      <h2 style={{ fontSize: 16, fontWeight: 600, margin: '4px 0 6px' }}>Інструкції</h2>
-      {[
-        { label: 'Відділення', items: divisions, active: division?.id, all: base, href: (id: string) => `${base}?div=${id}`, show: true },
-        { label: 'Відділ', items: departments, active: dept?.id, all: `${base}?div=${division?.id}`, href: (id: string) => `${base}?dept=${id}`, show: !!division },
-        { label: 'Посада', items: posts, active: selected?.id, all: dept ? `${base}?dept=${dept.id}` : `${base}?div=${division?.id}`, href: (id: string) => `${base}?post=${id}`, show: !!division },
-      ].filter((row) => row.show).map((row) => (
-        <nav key={row.label} aria-label={`Фільтр: ${row.label}`} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 8 }}>
-          <span style={{ ...muted, width: 84 }}>{row.label}</span>
-          <a href={row.all} style={chip(!row.active)}>Усі</a>
-          {row.items.map((u) => <a key={u.id} href={row.href(u.id)} style={chip(row.active === u.id)}>{u.boardNo && u.type === 'DIVISION' ? `${u.boardNo}. ${u.name}` : u.name}</a>)}
-          {!row.items.length && <span style={muted}>немає</span>}
-        </nav>
-      ))}
-
-      {!shown.length && <p style={muted}>{scope ? `Тут ще немає інструкцій: ${scope.name}.` : 'Інструкцій у системі ще немає.'}</p>}
-      {LEVELS.map((level, n) => (
-        <section key={level} style={{ marginLeft: n * 16 }}>
-          <h3 style={{ fontSize: 13.5, fontWeight: 600, margin: '14px 0 6px' }}>{n + 1}. {level}</h3>
-          {!shown.some((r) => levelOf(r) === n) && <p style={{ ...muted, margin: '0 0 6px' }}>Інструкцій цього рівня поки немає.</p>}
-          {shown.filter((r) => levelOf(r) === n).map((r) => (
-        <details key={r.id} style={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 'var(--radius)', padding: '10px 14px', marginBottom: 8 }}>
+  const card = (r: (typeof records)[number]) => (
+    <details key={r.id} style={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 'var(--radius)', padding: '10px 14px', marginBottom: 8 }}>
           <summary style={{ cursor: 'pointer' }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
               {(r.body || !r.driveDocId) && <StorageIcon place="platform" />}
@@ -102,9 +79,57 @@ export default async function InstructionsPage({ params, searchParams }: { param
           {r.source && <p style={{ ...muted, margin: '10px 0 0' }}>Джерело: {r.source}</p>}
           <AccessPicker companyId={params.id} instructionId={r.id} groups={groups} checked={r.accessPostIds} locked={inherited(r)} />
         </details>
-          ))}
-        </section>
+  );
+  // Дерево: відділення → його інструкції → відділи → під кожним посади.
+  type Unit = (typeof units)[number];
+  const childrenOf = (id: string) => units.filter((u) => u.parentId === id && (u.type === 'DEPARTMENT' || u.type === 'SECTION' || u.type === 'POST'));
+  const visible = (u: Unit): boolean => !scope || within(u.id, scope.id) || within(scope.id, u.id) || shown.some((r) => within(r.postUnitId, u.id));
+  const KIND: Record<string, string> = { DIVISION: 'Відділення', DEPARTMENT: 'Відділ', SECTION: 'Секція', POST: 'Посада' };
+  const node = (u: Unit): React.ReactNode => {
+    const own = shown.filter((r) => r.postUnitId === u.id);
+    const below = childrenOf(u.id).filter(visible);
+    const heading = (
+      <>
+        {!u.name.includes(KIND[u.type].toLowerCase()) && !u.name.startsWith(KIND[u.type]) && <span style={{ ...muted, fontWeight: 400, marginRight: 6 }}>{KIND[u.type]}</span>}
+        {u.type === 'DIVISION' ? `${u.boardNo}. ${u.name}` : u.name}
+        {!own.length && <span style={{ ...muted, fontWeight: 400, marginLeft: 8 }}>своїх інструкцій поки немає</span>}
+      </>
+    );
+    const body = (
+      <div style={{ marginLeft: 7, paddingLeft: 14, borderLeft: '1px solid hsl(var(--border))' }}>
+        {own.map(card)}
+        {below.map(node)}
+      </div>
+    );
+    if (!own.length && !below.length) return <div key={u.id} style={{ fontSize: 13.5, fontWeight: 600, padding: '4px 0 4px 15px' }}>{heading}</div>;
+    return (
+      <details key={u.id} open style={{ margin: '6px 0' }}>
+        <summary style={{ cursor: 'pointer', fontSize: u.type === 'DIVISION' ? 15 : 13.5, fontWeight: 600, padding: '4px 0' }}>{heading}</summary>
+        {body}
+      </details>
+    );
+  };
+
+  return (
+    <div>
+      <CompanyHeader company={company} />
+      <h2 style={{ fontSize: 16, fontWeight: 600, margin: '4px 0 6px' }}>Інструкції</h2>
+      {[
+        { label: 'Відділення', items: divisions, active: division?.id, all: base, href: (id: string) => `${base}?div=${id}`, show: true },
+        { label: 'Відділ', items: departments, active: dept?.id, all: `${base}?div=${division?.id}`, href: (id: string) => `${base}?dept=${id}`, show: !!division },
+        { label: 'Посада', items: posts, active: selected?.id, all: dept ? `${base}?dept=${dept.id}` : `${base}?div=${division?.id}`, href: (id: string) => `${base}?post=${id}`, show: !!division },
+      ].filter((row) => row.show).map((row) => (
+        <nav key={row.label} aria-label={`Фільтр: ${row.label}`} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+          <span style={{ ...muted, width: 84 }}>{row.label}</span>
+          <a href={row.all} style={chip(!row.active)}>Усі</a>
+          {row.items.map((u) => <a key={u.id} href={row.href(u.id)} style={chip(row.active === u.id)}>{u.boardNo && u.type === 'DIVISION' ? `${u.boardNo}. ${u.name}` : u.name}</a>)}
+          {!row.items.length && <span style={muted}>немає</span>}
+        </nav>
       ))}
+
+      {records.filter((r) => levelOf(r) === 0).map(card)}
+      {!records.some((r) => levelOf(r) === 0) && <p style={muted}>Загальної інструкції компанії поки немає.</p>}
+      {divisions.filter(visible).map(node)}
 
       {!scope && (
         <>
