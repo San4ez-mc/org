@@ -29,7 +29,7 @@ export default function ProcessMap({ companyId, processId, processPins, instruct
                 {post ? <a href={`/company/${companyId}/instructions?post=${post.id}`} style={{ color: 'inherit', fontWeight: 600 }}>{post.name}</a> : <span>{s.postTitle || 'посаду не вказано'}</span>}
                 {who.length ? who.map((m) => (
                   <span key={m.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'hsl(var(--muted-foreground))' }}><PersonIcon agent={m.isAgent} /> {m.sessionName ? `сесія «${m.sessionName}»` : m.firstName}</span>
-                )) : <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'hsl(var(--muted-foreground))' }}><PersonIcon vacant /> відповідального поки немає</span>}
+                )) : (post || !s.postTitle) && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'hsl(var(--muted-foreground))' }}><PersonIcon vacant /> відповідального поки немає</span>}
               </div>
               <InstructionPins companyId={companyId} processId={processId} step={i} ids={s.instructionIds ?? []} all={instructions} />
             </div>

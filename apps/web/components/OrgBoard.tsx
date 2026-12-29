@@ -277,6 +277,11 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
               <PersonIcon vacant /> відповідального поки немає
             </span>
           ))}
+          {statistics.some((s) => s.orgUnitId === p.id) && (
+            <span style={{ display: 'block', marginTop: 4, color: 'hsl(var(--muted-foreground))' }}>
+              {statistics.filter((s) => s.orgUnitId === p.id).map((s) => `${s.name}: ${s.points?.length ? s.points[s.points.length - 1].value : '—'}`).join(' · ')}
+            </span>
+          )}
         </span>
         <a
           href={`/company/${companyId}/instructions?post=${p.id}`}
