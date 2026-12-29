@@ -372,3 +372,18 @@ export async function setInstructionAccess(companyId: string, instructionId: str
   await call(`/instruction-records/${instructionId}`, 'PATCH', { accessPostIds, author: 'пульт' });
   revalidatePath(`/company/${companyId}/instructions`);
 }
+
+export async function addFunction(companyId: string, name: string) {
+  await call(`/companies/${companyId}/functions`, 'POST', { name, author: 'пульт' });
+  revalidatePath(`/company/${companyId}/matrix`);
+}
+
+export async function updateFunction(companyId: string, functionId: string, data: { unitId: string | null }) {
+  await call(`/companies/${companyId}/functions/${functionId}`, 'PATCH', { ...data, author: 'пульт' });
+  revalidatePath(`/company/${companyId}/matrix`);
+}
+
+export async function deleteFunction(companyId: string, functionId: string) {
+  await call(`/companies/${companyId}/functions/${functionId}`, 'DELETE');
+  revalidatePath(`/company/${companyId}/matrix`);
+}

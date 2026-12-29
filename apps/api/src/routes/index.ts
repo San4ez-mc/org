@@ -1,6 +1,7 @@
 import { Router, type Response } from 'express';
 import { randomBytes } from 'crypto';
 import { prisma } from '@platform/db';
+import { functionMatrix, compositions, freshSteps, linkSteps } from '../services/matrix';
 import { findFolderByName, listFolderTree, listFolderFiles, readFileText, ensureFolder, driveFolderUrl, type DriveNode,
   buildSkeletonInFolder,
 } from '@platform/drive';
@@ -262,7 +263,7 @@ api.get('/companies/:id', async (req, res) => {
     // Діаграма — не дані, а вигляд даних: рахуємо з кроків на кожному читанні.
     // Поки вона зберігалась, її перегенеровував лише REST-роут; асистент пише через
     // MCP, і в усіх його процесів діаграми просто не було.
-    res.json({ company: { ...company, processes: company.processes.map(withDiagram) } });
+    res.json({ company: { ...company, processes: company.processes.map((p) => withDiagram({ ...p, steps: freshSteps(p.steps, company.orgUnits.filter((u) => u.type === 'POST')) as typeof p.steps })) } });
   } catch (err) {
     res.status(500).json({ error: String(err) });
   }
@@ -1379,7 +1380,9 @@ api.get('/companies/:id/instruction-records', async (req, res) => {
       include: instructionInclude,
       orderBy: { createdAt: 'desc' },
     });
-    res.json({ instructions: rows.map(shapeInstruction) });
+    // Склад відділення чи відділу рахується зараз, щоб інструкція не відставала від структури.
+    const composition = await compositions(companyId);
+    res.json({ instructions: rows.map((r) => ({ ...shapeInstruction(r), composition: (r.postUnitId && composition.get(r.postUnitId)) || null })) });
   } catch (err) {
     res.status(500).json({ error: String(err) });
   }
@@ -1471,6 +1474,57 @@ api.post('/instruction-records/:id/links', async (req, res) => {
   }
 });
 
+// ── Матриця функцій ──────────────────────────────────────
+api.get('/companies/:id/function-matrix', async (req, res) => {
+  try {
+    res.json({ functions: await functionMatrix(req.params.id) });
+  } catch (err) {
+    res.status(500).json({ error: String(err) });
+  }
+});
+
+async function ownPost(companyId: string, unitId: unknown) {
+  if (!unitId) return true;
+  return !!(await prisma.orgUnit.findFirst({ where: { id: String(unitId), companyId, type: 'POST' }, select: { id: true } }));
+}
+
+api.post('/companies/:id/functions', async (req, res) => {
+  try {
+    const name = String(req.body?.name ?? '').trim();
+    if (!name) return void res.status(400).json({ error: 'name обовʼязковий' });
+    if (!(await ownPost(req.params.id, req.body?.unitId))) return void res.status(400).json({ error: 'Некоректна посада' });
+    const created = await prisma.orgFunction.create({ data: { companyId: req.params.id, name, unitId: req.body?.unitId || null } });
+    await logChange(req.params.id, 'structure', 'create', `Нова функція: ${name}`, req.body?.author);
+    res.json({ function: created });
+  } catch (err) {
+    res.status(500).json({ error: String(err) });
+  }
+});
+
+api.patch('/companies/:id/functions/:functionId', async (req, res) => {
+  try {
+    const found = await prisma.orgFunction.findFirst({ where: { id: req.params.functionId, companyId: req.params.id } });
+    if (!found) return void res.status(404).json({ error: 'Функцію не знайдено' });
+    const { unitId } = req.body ?? {};
+    if (!(await ownPost(req.params.id, unitId))) return void res.status(400).json({ error: 'Некоректна посада' });
+    // Власник вибрав посаду сам, тож це вже не пропозиція сесії.
+    const updated = await prisma.orgFunction.update({ where: { id: found.id }, data: unitId !== undefined ? { unitId: unitId || null, proposed: false } : {} });
+    await logChange(req.params.id, 'structure', 'update', `Змінено відповідального за функцію: ${found.name}`, req.body?.author);
+    res.json({ function: updated });
+  } catch (err) {
+    res.status(500).json({ error: String(err) });
+  }
+});
+
+api.delete('/companies/:id/functions/:functionId', async (req, res) => {
+  try {
+    const { count } = await prisma.orgFunction.deleteMany({ where: { id: req.params.functionId, companyId: req.params.id } });
+    res.json({ deleted: count });
+  } catch (err) {
+    res.status(500).json({ error: String(err) });
+  }
+});
+
 // ── Редагування процесів ──────────────────────────────────
 api.post('/companies/:id/processes', async (req, res) => {
   try {
@@ -1492,7 +1546,9 @@ api.patch('/processes/:id', async (req, res) => {
     if (name !== undefined) data.name = name;
     if (description !== undefined) data.description = description;
     if (Array.isArray(steps)) {
-      data.steps = steps;
+      const owner = await prisma.process.findUnique({ where: { id: req.params.id }, select: { companyId: true } });
+      const posts = await prisma.orgUnit.findMany({ where: { companyId: owner?.companyId ?? '', type: 'POST' }, select: { id: true, name: true } });
+      data.steps = linkSteps(steps, posts);
     }
     if (graph !== undefined) data.graph = graph; // візуальна схема (React Flow)
     const process = await prisma.process.update({ where: { id: req.params.id }, data });

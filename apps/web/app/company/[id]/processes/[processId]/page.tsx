@@ -1,5 +1,6 @@
 import { getCompany, type OrgUnit } from '@/lib/api';
 import ProcessEditor from '@/components/ProcessEditor';
+import ProcessMap from '@/components/ProcessMap';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,6 +28,8 @@ export default async function ProcessPage({ params }: { params: { id: string; pr
         <span style={{ color: 'hsl(var(--muted-foreground))' }}>·</span>
         <span style={{ color: 'hsl(var(--muted-foreground))' }}>{company.name}</span>
       </div>
+      <h2 style={{ fontSize: 16, fontWeight: 600, textAlign: 'center', margin: '0 0 12px' }}>{process.name}</h2>
+      <ProcessMap companyId={company.id} steps={process.steps ?? []} units={company.orgUnits} members={company.members} />
       <ProcessEditor companyId={company.id} process={process} postTitles={postTitles} />
     </div>
   );

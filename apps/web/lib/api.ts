@@ -44,10 +44,23 @@ export interface InstructionRecord {
   driveDocId: string | null;
   source: string | null;
   accessPostIds: string[];
+  composition?: string | null;
   postUnitId: string | null;
 }
 
+export interface FunctionRow {
+  id: string;
+  name: string;
+  proposed: boolean;
+  post: { id: string; name: string } | null;
+  department: { id: string; name: string } | null;
+  division: { id: string; boardNo: number | null; name: string } | null;
+  executors: { name: string; isAgent: boolean; sessionName: string | null }[];
+  process: { id: string; name: string } | null;
+}
+
 export interface ProcessStep {
+  postUnitId?: string;
   postTitle: string;
   action: string;
   result: string;
@@ -285,6 +298,10 @@ export async function getSubCompanies(companyId: string): Promise<{ id: string; 
 /** На яку адресу клієнт має видати доступ до Диска — читається з живої конфігурації сервера. */
 export async function getDriveConnectionInfo(): Promise<import('@/components/DriveAccessGuide').DriveConnectionInfo> {
   return api('/drive/connection-info');
+}
+
+export async function getFunctionMatrix(companyId: string): Promise<FunctionRow[]> {
+  return (await api<{ functions: FunctionRow[] }>(`/companies/${companyId}/function-matrix`)).functions;
 }
 
 export async function getInstructionRecords(companyId: string): Promise<InstructionRecord[]> {

@@ -149,18 +149,11 @@ async function main() {
     else await prisma.instruction.update({ where: { id: found.id }, data: !keepBody && found.body !== body ? { body, version: { increment: 1 } } : {} });
   };
 
-  const members = await prisma.member.findMany({ where: { companyId } });
-  const who = (id: string | null) => members.find((m) => m.id === id)?.firstName ?? 'поки немає';
   for (const d of units.filter((u) => u.type === 'DIVISION')) {
-    const depts = units.filter((u) => u.type === 'DEPARTMENT' && u.parentId === d.id);
+    // ЦКП, керівник і склад відділів не копіюються в текст: платформа дописує їх при читанні.
     const body = [
       `${d.name} (№ ${d.boardNo})`,
       `За що відповідає: ${DIVISION_DUTY[d.boardNo!]}`,
-      `ЦКП відділення: ${d.ckp}`,
-      `Керівник відділення: ${who(d.headMemberId)}`,
-      '',
-      'Відділи:',
-      ...depts.map((x) => `- ${x.name}\n  ЦКП: ${x.ckp}\n  Відповідальний: ${who(x.headMemberId)}`),
       ...(d.boardNo === 2 ? ['', SALES_RULE, '', AD_PROCESS] : []),
     ].join('\n');
     await upsert(d.id, `Відділення: ${d.name}`, body, [...new Set([...postsOf(d.id).map((p) => p.id), ceo.id, coo.id])]);

@@ -21,6 +21,7 @@ export default function Sidebar({ isSuperadmin }: { isSuperadmin?: boolean }) {
     ? [
         { icon: '🗂️', label: 'Орг.структура', href: `/company/${companyId}/structure`, active: path.endsWith('/structure') },
         { icon: '📄', label: 'Інструкції', href: `/company/${companyId}/instructions`, active: path.endsWith('/instructions') },
+        { icon: '🧭', label: 'Матриця функцій', href: `/company/${companyId}/matrix`, active: path.endsWith('/matrix') },
         { icon: '🏠', label: 'Огляд', href: `/company/${companyId}/overview`, active: path.endsWith('/overview') },
         { icon: '📁', label: 'Папка', href: `/company/${companyId}/folder`, active: path.endsWith('/folder') },
         { icon: '📊', label: 'Дашборд', href: `/company/${companyId}/dashboard`, active: path.endsWith('/dashboard') },

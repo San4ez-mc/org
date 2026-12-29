@@ -2,6 +2,7 @@ import { recordFact } from './provenance';
 import { publishEvent } from '../services/eventBus';
 import { Router } from 'express';
 import { prisma } from '@platform/db';
+import { functionMatrix } from '../services/matrix';
 import { CANONICAL_DIVISIONS, findTemplate, templatesForPrompt } from '@platform/org-template';
 import { classifyPostDivision } from '../services/classifyDivision';
 import { vectorSearch } from '../services/vector';
@@ -170,6 +171,17 @@ const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: { query: { type: 'string', description: 'Необовязковий фільтр за назвою підрозділу чи посади' } },
+    },
+  },
+  {
+    name: 'function_matrix',
+    domain: 'org',
+    description:
+      'Матриця функцій компанії: за кожну функцію яка посада відповідає, у якому відділі й відділенні, хто її виконує '
+      + 'і як називається його сесія Claude Code. Отримавши завдання, спершу знайди функцію тут.',
+    inputSchema: {
+      type: 'object',
+      properties: { query: { type: 'string', description: 'Необовязковий фільтр за назвою функції, посади чи сесії' } },
     },
   },
   {
@@ -711,6 +723,13 @@ ${templatesForPrompt()}`);
         select: { name: true, mission: true, companyCkp: true, crmSheetId: true },
       });
       return { ok: true, company: saved };
+    }
+
+    case 'function_matrix': {
+      const q = String(args?.query ?? '').trim().toLowerCase();
+      const rows = await functionMatrix(ctx.companyId);
+      const found = q ? rows.filter((r) => JSON.stringify([r.name, r.post?.name, r.executors]).toLowerCase().includes(q)) : rows;
+      return { count: found.length, functions: found };
     }
 
     case 'org_structure_read': {

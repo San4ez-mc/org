@@ -89,6 +89,9 @@ export default async function InstructionsPage({ params, searchParams }: { param
               {r.source ? ` · джерело: ${r.source}` : ''}
             </div>
           </summary>
+          {r.composition && (
+            <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: 13, lineHeight: 1.5, margin: '10px 0 0', padding: 12, borderRadius: 8, background: 'hsl(var(--background))' }}>{`Зараз за оргструктурою\n${r.composition}`}</pre>
+          )}
           {r.body ? (
             <pre style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontFamily: 'inherit', fontSize: 13, lineHeight: 1.5, margin: '10px 0 0' }}>{r.body}</pre>
           ) : r.driveDocId ? (

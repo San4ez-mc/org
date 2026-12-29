@@ -111,6 +111,7 @@ model Company {
   orgUnits     OrgUnit[]
   members      Member[]
   botLinks     BotLink[]
+  functions OrgFunction[]
   processes    Process[]
   instructions Instruction[]
   driveFolders DriveFolder[]
@@ -169,6 +170,7 @@ model OrgUnit {
   unitStatus      OrgUnitStatus @default(CURRENT) // #217
   salary          Float?    // #198 місячна вартість посади (для ФОП/планування штату)
 
+  functions    OrgFunction[]
   memberPosts  MemberPost[]
   instructions Instruction[]
   ownedProcess Process[]     @relation("ProcessOwner")
@@ -301,6 +303,7 @@ model Member {
   birthDate        DateTime?
   role             MemberRole @default(EMPLOYEE)
   isAgent          Boolean    @default(false) // ШІ-агент (сесія/бот), а не людина
+  sessionName String? // назва сесії Claude Code, якщо працівник це агент-сесія
   accessToken      String?    @unique // особисте посилання входу до порталу працівника
 
   // Звʼязок із користувачем SSO. Одна людина може працювати в кількох компаніях —
@@ -363,6 +366,7 @@ model Process {
   description String?
   ownerUnitId String?
   ownerUnit   OrgUnit? @relation("ProcessOwner", fields: [ownerUnitId], references: [id])
+  functions   OrgFunction[]
   steps       Json? // впорядковані кроки процесу — ЄДИНЕ джерело правди
   // Mermaid-діаграми тут навмисно немає: вона повністю виводиться з steps і
   // рахується при читанні. Збережена копія розходилась щоразу, коли кроки
@@ -629,4 +633,23 @@ model AssistantMemory {
   createdAt DateTime @default(now())
 
   @@index([companyId, createdAt])
+}
+
+/// Матриця функцій: яка посада відповідає за функцію. Назви відділу, відділення й виконавця не зберігаються.
+model OrgFunction {
+  id        String   @id @default(uuid())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name      String
+  unitId    String?
+  unit      OrgUnit? @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  processId String?
+  process   Process? @relation(fields: [processId], references: [id], onDelete: SetNull)
+  proposed  Boolean  @default(false)
+  orderNo   Int?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([companyId])
 }
