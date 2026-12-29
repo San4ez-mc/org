@@ -31,7 +31,7 @@ export default function TopBar({
           value={companyId ?? ''}
           onChange={(e) => {
             const id = e.target.value;
-            router.push(id ? `/company/${id}` : '/');
+            router.push(id ? `/company/${id}` : '/?all=1');
           }}
           title="Оберіть компанію"
           style={{

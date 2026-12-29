@@ -19,11 +19,11 @@ export default function Sidebar({ isSuperadmin }: { isSuperadmin?: boolean }) {
   // Пункти компанії — з'являються ЛИШЕ після вибору компанії
   const companyItems: Item[] = companyId
     ? [
-        { icon: '🏠', label: 'Огляд', href: `/company/${companyId}`, active: path === `/company/${companyId}` },
+        { icon: '🗂️', label: 'Орг.структура', href: `/company/${companyId}/structure`, active: path.endsWith('/structure') },
         { icon: '📄', label: 'Інструкції', href: `/company/${companyId}/instructions`, active: path.endsWith('/instructions') },
+        { icon: '🏠', label: 'Огляд', href: `/company/${companyId}/overview`, active: path.endsWith('/overview') },
         { icon: '📁', label: 'Папка', href: `/company/${companyId}/folder`, active: path.endsWith('/folder') },
         { icon: '📊', label: 'Дашборд', href: `/company/${companyId}/dashboard`, active: path.endsWith('/dashboard') },
-        { icon: '🗂️', label: 'Орг.структура', href: `/company/${companyId}/structure`, active: path.endsWith('/structure') },
         { icon: '⚙️', label: 'Процеси', href: `/company/${companyId}/processes`, active: path.includes('/processes') },
         { icon: '📈', label: 'Статистики', href: `/company/${companyId}/stats`, active: path.endsWith('/stats') },
         { icon: '⬆️', label: 'Імпорт', href: `/company/${companyId}/import`, active: path.endsWith('/import') },
@@ -35,7 +35,8 @@ export default function Sidebar({ isSuperadmin }: { isSuperadmin?: boolean }) {
   // Згорнутий стан — зручність конкретного браузера, тому localStorage (і лише після монтування).
   const [open, setOpen] = useState(true);
   useEffect(() => {
-    try { setOpen(localStorage.getItem('org_menu') !== 'closed'); } catch { /* приватне вікно */ }
+    // На вузькому екрані меню стартує згорнутим, доки людина сама не вирішила інакше.
+    try { const saved = localStorage.getItem('org_menu'); setOpen(saved ? saved !== 'closed' : window.innerWidth > 700); } catch { /* приватне вікно */ }
   }, []);
   const toggle = () => {
     setOpen(!open);

@@ -205,13 +205,16 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
       >
         <span onClick={() => setOpenPostId(p.id)} style={{ cursor: 'pointer' }} title="Відкрити посаду та інструкцію">
           <span style={{ display: 'block', fontWeight: 600 }}>{p.name}</span>
+          {units.find((u) => u.id === p.reportsToUnitId) && (
+            <span style={{ display: 'block', color: 'hsl(var(--muted-foreground))', fontSize: 10.5 }}>↳ керівник: {units.find((u) => u.id === p.reportsToUnitId)!.name}</span>
+          )}
           {showPeople && (people.length ? people.map((h) => (
             <span key={h.name} style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 3, color: 'hsl(var(--muted-foreground))' }}>
               <PersonIcon agent={h.isAgent} /> {h.name}
             </span>
           )) : (
             <span style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 3, color: 'hsl(var(--muted-foreground))' }}>
-              <PersonIcon vacant /> вакансія
+              <PersonIcon vacant /> відповідального поки немає
             </span>
           ))}
         </span>
@@ -299,6 +302,8 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
           <div ref={boardRef} style={{ width: 'max-content', background: 'hsl(var(--background))', padding: 4 }}>
           {/* ── Верхівка: рада засновників і виконавчий директор ── */}
           <div style={{ position: 'relative', width: BOARD_W, height: 46 }}>
+            {/* Рада засновників стоїть над 7-м відділенням і звʼязана з директором. */}
+            <div style={{ position: 'absolute', left: groupX(COUNCIL.divisions), width: groupX(DEPUTIES.flatMap((d) => d.divisions)) - groupX(COUNCIL.divisions), top: 17, height: 1.5, background: LINE }} />
             <Chief x={groupX(COUNCIL.divisions)} name={COUNCIL.name} />
             {/* Якщо в компанії є своя назва першої особи (напр. «Генеральний директор») — показуємо її. */}
             <Chief
@@ -347,6 +352,7 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <Editable companyId={companyId} unitId={d.id} field="name" value={`${n}. ${d.name}`} bold />
                     <span className={`paei-${role}`} style={{ fontSize: 10, padding: '1px 6px', borderRadius: 5 }}>{role}</span>
+                    <a href={`/company/${companyId}/instructions?div=${d.id}`} title={`Інструкції відділення «${d.name}»`} aria-label={`Інструкції відділення ${d.name}`} style={{ textDecoration: 'none', fontSize: 14, marginLeft: 'auto' }}>📄</a>
                   </div>
                   {statOf(d.id) && <Sparkline stat={statOf(d.id)!} />}
 
@@ -477,7 +483,7 @@ function DeptHead({ head }: { head?: Member }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 5, margin: '5px 0', fontSize: 11.5, color: 'hsl(var(--muted-foreground))' }}>
       <PersonIcon agent={head?.isAgent} vacant={!head} />
-      <span>Відповідальний: {head ? `${head.firstName} ${head.lastName ?? ''}`.trim() : 'не призначено'}</span>
+      <span>{head ? `Відповідальний: ${head.firstName} ${head.lastName ?? ''}`.trim() : 'Відповідального поки немає'}</span>
     </div>
   );
 }

@@ -33,6 +33,7 @@ export interface OrgUnit {
   holderName: string | null;
   isVacant: boolean;
   headMemberId?: string | null;
+  reportsToUnitId?: string | null;
 }
 
 export interface InstructionRecord {

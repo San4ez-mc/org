@@ -1,8 +1,11 @@
 import './globals.css';
+import { Golos_Text } from 'next/font/google';
 import type { ReactNode } from 'react';
 import AppShell from '@/components/AppShell';
 import { getCompanies, type Company } from '@/lib/api';
 import { currentAccess, displayUser, visibleCompanies } from '@/lib/access';
+
+const ui = Golos_Text({ subsets: ['latin', 'cyrillic'], variable: '--font-ui', display: 'swap' });
 
 export const metadata = {
   title: 'Жива Орг.Платформа',
@@ -23,7 +26,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   }
 
   return (
-    <html lang="uk" className="dark">
+    <html lang="uk" className={`dark ${ui.variable}`}>
       <body>
         <AppShell companies={companies} user={displayUser()} isSuperadmin={isSuperadmin}>{children}</AppShell>
       </body>

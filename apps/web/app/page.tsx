@@ -1,10 +1,11 @@
+import { redirect } from 'next/navigation';
 import { getCompanies } from '@/lib/api';
 import AddCompanyButton from '@/components/AddCompanyButton';
 import { currentAccess, visibleCompanies } from '@/lib/access';
 
 export const dynamic = 'force-dynamic';
 
-export default async function CompaniesPage() {
+export default async function CompaniesPage({ searchParams }: { searchParams: { all?: string } }) {
   const access = await currentAccess();
   let companies;
   try {
@@ -14,6 +15,10 @@ export default async function CompaniesPage() {
   } catch {
     return <p style={{ color: 'hsl(var(--muted-foreground))' }}>Не вдалось завантажити компанії (API недоступний).</p>;
   }
+
+  // Перший екран — оргструктура своєї компанії; список лишається за «усі компанії».
+  const home = companies.find((c) => c.name === 'FINEKO') ?? companies[0];
+  if (!searchParams.all && home) redirect(`/company/${home.id}`);
 
   if (!companies.length) {
     return (

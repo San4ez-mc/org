@@ -4,7 +4,7 @@ import DriveTree from '@/components/DriveTree';
 
 export const dynamic = 'force-dynamic';
 
-export default async function InstructionsPage({ params, searchParams }: { params: { id: string }; searchParams: { post?: string } }) {
+export default async function InstructionsPage({ params, searchParams }: { params: { id: string }; searchParams: { div?: string; dept?: string; post?: string } }) {
   const company = await getCompany(params.id).catch(() => null);
   if (!company) return <p style={{ color: 'hsl(var(--muted-foreground))' }}>Компанію не знайдено.</p>;
   const tree = await getInstructions(params.id).catch(() => []);
@@ -12,24 +12,50 @@ export default async function InstructionsPage({ params, searchParams }: { param
   const postName = new Map(company.orgUnits.map((u) => [u.id, u.name]));
   const names = (ids: string[]) => ids.map((id) => postName.get(id)).filter(Boolean).join(', ') || '—';
   const muted = { fontSize: 12, color: 'hsl(var(--muted-foreground))' } as const;
-  const posts = company.orgUnits.filter((u) => u.type === 'POST');
-  const selected = posts.find((p) => p.id === searchParams.post);
+  const units = company.orgUnits;
+  const byId = new Map(units.map((u) => [u.id, u]));
+  /** Чи стоїть одиниця всередині іншої (або є нею). */
+  const within = (id: string | null | undefined, rootId: string) => {
+    for (let u = id ? byId.get(id) : undefined, n = 0; u && n < 8; u = u.parentId ? byId.get(u.parentId) : undefined, n++) if (u.id === rootId) return true;
+    return false;
+  };
+  const up = (id: string | undefined, type: string) => {
+    for (let u = id ? byId.get(id) : undefined, n = 0; u && n < 8; u = u.parentId ? byId.get(u.parentId) : undefined, n++) if (u.type === type) return u;
+    return undefined;
+  };
+  // Посилання з картки посади передає лише post — відділ і відділення виводимо з нього.
+  const selected = units.find((u) => u.type === 'POST' && u.id === searchParams.post);
+  const dept = up(selected?.id ?? searchParams.dept, 'DEPARTMENT');
+  const division = up(selected?.id ?? dept?.id ?? searchParams.div, 'DIVISION');
+  const divisions = units.filter((u) => u.type === 'DIVISION').sort((x, y) => (x.boardNo === 7 ? 0 : x.boardNo ?? 0) - (y.boardNo === 7 ? 0 : y.boardNo ?? 0));
+  const departments = division ? units.filter((u) => u.type === 'DEPARTMENT' && within(u.id, division.id)) : [];
+  const posts = division ? units.filter((u) => u.type === 'POST' && within(u.id, (dept ?? division).id)) : [];
+  const scope = selected ?? dept ?? division;
   const accessOf = (r: (typeof records)[number]) => (r.accessPostIds.length ? r.accessPostIds : r.postUnitId ? [r.postUnitId] : []);
-  const shown = selected ? records.filter((r) => r.postUnitId === selected.id || accessOf(r).includes(selected.id)) : records;
+  const shown = scope ? records.filter((r) => [r.postUnitId, ...accessOf(r)].some((id) => within(id, scope.id))) : records;
+  const base = `/company/${params.id}/instructions`;
   const chip = (active: boolean) => ({ fontSize: 12, padding: '5px 10px', borderRadius: 999, textDecoration: 'none', color: 'inherit', border: `1px solid ${active ? 'hsl(var(--primary))' : 'hsl(var(--border))'}`, background: active ? 'hsl(var(--muted))' : 'transparent' }) as const;
 
   return (
     <div>
       <CompanyHeader company={company} />
       <h2 style={{ fontSize: 16, fontWeight: 600, margin: '4px 0 6px' }}>Посадові інструкції</h2>
-      <nav aria-label="Фільтр за посадою" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, margin: '0 0 12px', maxWidth: 900 }}>
-        <a href={`/company/${params.id}/instructions`} style={chip(!selected)}>Усі посади</a>
-        {posts.map((p) => <a key={p.id} href={`/company/${params.id}/instructions?post=${p.id}`} style={chip(selected?.id === p.id)}>{p.name}</a>)}
-      </nav>
+      {[
+        { label: 'Відділення', items: divisions, active: division?.id, all: base, href: (id: string) => `${base}?div=${id}`, show: true },
+        { label: 'Відділ', items: departments, active: dept?.id, all: `${base}?div=${division?.id}`, href: (id: string) => `${base}?dept=${id}`, show: !!division },
+        { label: 'Посада', items: posts, active: selected?.id, all: dept ? `${base}?dept=${dept.id}` : `${base}?div=${division?.id}`, href: (id: string) => `${base}?post=${id}`, show: !!division },
+      ].filter((row) => row.show).map((row) => (
+        <nav key={row.label} aria-label={`Фільтр: ${row.label}`} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+          <span style={{ ...muted, width: 84 }}>{row.label}</span>
+          <a href={row.all} style={chip(!row.active)}>Усі</a>
+          {row.items.map((u) => <a key={u.id} href={row.href(u.id)} style={chip(row.active === u.id)}>{u.boardNo && u.type === 'DIVISION' ? `${u.boardNo}. ${u.name}` : u.name}</a>)}
+          {!row.items.length && <span style={muted}>немає</span>}
+        </nav>
+      ))}
 
-      {!shown.length && <p style={muted}>{selected ? 'Для цієї посади інструкцій ще немає.' : 'Інструкцій у системі ще немає.'}</p>}
+      {!shown.length && <p style={muted}>{scope ? `Тут ще немає інструкцій: ${scope.name}.` : 'Інструкцій у системі ще немає.'}</p>}
       {shown.map((r) => (
-        <details key={r.id} style={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 'var(--radius)', padding: '10px 14px', maxWidth: 900, marginBottom: 8 }}>
+        <details key={r.id} style={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 'var(--radius)', padding: '10px 14px', marginBottom: 8 }}>
           <summary style={{ cursor: 'pointer' }}>
             <span style={{ fontSize: 14, fontWeight: 600 }}>{r.title}</span>
             <div style={muted}>Доступна посадам: {names(accessOf(r))}</div>
@@ -46,14 +72,14 @@ export default async function InstructionsPage({ params, searchParams }: { param
         </details>
       ))}
 
-      {!selected && (
+      {!scope && (
         <>
       <h3 style={{ fontSize: 14, fontWeight: 600, margin: '18px 0 6px' }}>Google Drive</h3>
       <p style={{ fontSize: 12.5, color: 'hsl(var(--muted-foreground))', marginBottom: 14 }}>
         Оригінали з Google Drive (Відділення побудови → Посадові інструкції). Клікни на інструкцію — відкриється на Drive.
       </p>
 
-      <div style={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 'var(--radius)', padding: 14, maxWidth: 720 }}>
+      <div style={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 'var(--radius)', padding: 14 }}>
         {tree.length ? <DriveTree nodes={tree} /> : <p style={{ fontSize: 13, color: 'hsl(var(--muted-foreground))' }}>Папку інструкцій ще не знайдено на Drive.</p>}
       </div>
         </>

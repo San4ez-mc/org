@@ -2,18 +2,20 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Темна тема за замовчуванням (як flows). Змінні у стилі shadcn/ui. */
+/* Темна тема за замовчуванням. Сіро-синя основа: кольори відділень (PAEI) лишаються
+   єдиними яскравими плямами, червоний — лише для дії та вибраного. */
 :root {
-  --background: 240 10% 6%;
-  --foreground: 0 0% 96%;
-  --card: 240 8% 9%;
-  --card-foreground: 0 0% 96%;
-  --muted: 240 5% 15%;
-  --muted-foreground: 240 5% 65%;
-  --border: 240 5% 18%;
-  --primary: 0 72% 51%;
+  --background: 222 22% 9%;
+  --foreground: 220 23% 95%;
+  --card: 221 21% 13%;
+  --card-foreground: 220 23% 95%;
+  --muted: 221 20% 18%;
+  --muted-foreground: 219 16% 69%;
+  --border: 221 19% 24%;
+  --primary: 3 65% 54%;
   --primary-foreground: 0 0% 100%;
-  --radius: 0.6rem;
+  --ring: 213 90% 68%;
+  --radius: 0.625rem;
 }
 
 * {
@@ -22,7 +24,22 @@
 body {
   background: hsl(var(--background));
   color: hsl(var(--foreground));
-  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-ui), system-ui, -apple-system, 'Segoe UI', sans-serif;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select, textarea { font-family: inherit; }
+h1, h2, h3 { text-wrap: balance; letter-spacing: -0.01em; }
+a, button, summary, select { transition: background-color 0.12s, border-color 0.12s, filter 0.12s; }
+button:not(:disabled):hover, nav a:hover { filter: brightness(1.25); }
+button:disabled { opacity: 0.55; cursor: default; }
+:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+summary { list-style-position: outside; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+@media (max-width: 700px) {
+  main { padding: 8px 10px !important; }
 }
 
 /* PAEI-кольори Адізеса (для бейджів у оргсхемі) */
