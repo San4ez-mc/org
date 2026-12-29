@@ -25,16 +25,16 @@ export default async function DashboardPage({ params }: { params: { id: string }
     borderRadius: 'var(--radius)', padding: '14px 16px',
   } as const;
   const bigNum = { fontSize: 28, fontWeight: 700, lineHeight: 1.1 } as const;
-  const label = { fontSize: 12.5, color: 'hsl(var(--muted-foreground))', marginTop: 4 } as const;
+  const label = { fontSize: 12, color: 'hsl(var(--muted-foreground))', marginTop: 4 } as const;
   const sub = { fontSize: 12, color: 'hsl(var(--muted-foreground))', marginTop: 2 } as const;
 
-  const okColor = (good: boolean) => (good ? '#6bbf72' : '#e0a34e');
+  const okColor = (good: boolean) => (good ? 'hsl(var(--success))' : 'hsl(var(--warning))');
 
   return (
     <div>
       <CompanyHeader company={company} />
-      <h2 style={{ fontSize: 16, fontWeight: 600, margin: '4px 0 4px' }}>Дашборд власника</h2>
-      <p style={{ fontSize: 12.5, color: 'hsl(var(--muted-foreground))', marginBottom: 16 }}>
+      <h1 style={{ fontSize: 16, fontWeight: 600, margin: '4px 0 4px' }}>Дашборд власника</h1>
+      <p style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', marginBottom: 16 }}>
         Здоровʼя компанії одним поглядом: укомплектованість, опис процесів, активність змін і що чекає на рішення.
       </p>
 
@@ -69,12 +69,12 @@ export default async function DashboardPage({ params }: { params: { id: string }
         <div style={card}>
           <h3 style={{ fontSize: 14, fontWeight: 600, margin: '0 0 10px' }}>Вузькі місця</h3>
           {dash.bottlenecks.length === 0 ? (
-            <p style={{ fontSize: 13, color: '#6bbf72' }}>Критичних прогалин не виявлено 👍</p>
+            <p style={{ fontSize: 14, color: 'hsl(var(--success))' }}>Критичних прогалин не виявлено 👍</p>
           ) : (
             <ul style={{ margin: 0, paddingLeft: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 6 }}>
               {dash.bottlenecks.map((b) => (
-                <li key={b.label} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-                  <span style={{ minWidth: 28, textAlign: 'center', fontWeight: 700, color: '#e0a34e', background: '#e0a34e22', borderRadius: 6, padding: '1px 6px' }}>{b.count}</span>
+                <li key={b.label} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14 }}>
+                  <span style={{ minWidth: 28, textAlign: 'center', fontWeight: 700, color: 'hsl(var(--warning))', background: '#e0a34e22', borderRadius: 6, padding: '1px 6px' }}>{b.count}</span>
                   <span>{b.label}</span>
                 </li>
               ))}
@@ -85,15 +85,15 @@ export default async function DashboardPage({ params }: { params: { id: string }
         <div style={card}>
           <h3 style={{ fontSize: 14, fontWeight: 600, margin: '0 0 10px' }}>Останні зміни</h3>
           {dash.recentChanges.length === 0 ? (
-            <p style={{ fontSize: 13, color: 'hsl(var(--muted-foreground))' }}>Змін ще немає.</p>
+            <p style={{ fontSize: 14, color: 'hsl(var(--muted-foreground))' }}>Змін ще немає.</p>
           ) : (
             <ul style={{ margin: 0, paddingLeft: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 8 }}>
               {dash.recentChanges.map((c) => (
-                <li key={c.id} style={{ fontSize: 13, display: 'flex', gap: 8, alignItems: 'baseline' }}>
-                  <span style={{ fontSize: 11, color: 'hsl(var(--muted-foreground))', whiteSpace: 'nowrap' }}>
+                <li key={c.id} style={{ fontSize: 14, display: 'flex', gap: 8, alignItems: 'baseline' }}>
+                  <span style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', whiteSpace: 'nowrap' }}>
                     {new Date(c.createdAt).toLocaleDateString('uk-UA')}
                   </span>
-                  <span style={{ fontSize: 11, color: 'hsl(var(--muted-foreground))', whiteSpace: 'nowrap' }}>
+                  <span style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', whiteSpace: 'nowrap' }}>
                     {entityLabel[c.entity] ?? c.entity}
                   </span>
                   <span style={{ flex: 1 }}>{c.summary}</span>

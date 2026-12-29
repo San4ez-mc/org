@@ -13,8 +13,8 @@ export default async function RedFlagsPage() {
 
   return (
     <div>
-      <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>🔒 Тихий канал</h1>
-      <p style={{ fontSize: 12.5, color: 'hsl(var(--muted-foreground))', marginBottom: 16 }}>
+      <h1 style={{ fontSize: 20, fontWeight: 700, marginBottom: 4 }}>🔒 Тихий канал</h1>
+      <p style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', marginBottom: 16 }}>
         Конфіденційні повідомлення працівників. Бачите лише ви: ні керівники, ні власники компаній доступу не мають.
       </p>
       {!flags ? (

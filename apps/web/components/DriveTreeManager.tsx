@@ -72,19 +72,19 @@ export default function DriveTreeManager({ companyId }: { companyId: string }) {
   return (
     <div style={card}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 4 }}>
-        <div style={{ fontWeight: 600, fontSize: 15 }}>🗂️ Вміст робочої папки</div>
+        <div style={{ fontWeight: 600, fontSize: 14 }}>🗂️ Вміст робочої папки</div>
         <div style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>
           {saving === 'saving' && '💾 зберігаю…'}
           {saving === 'saved' && '✅ збережено'}
         </div>
       </div>
-      <p style={{ fontSize: 12.5, color: 'hsl(var(--muted-foreground))', margin: '0 0 12px', lineHeight: 1.5 }}>
+      <p style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', margin: '0 0 12px', lineHeight: 1.5 }}>
         Познач 🚫 теки чи файли, які система <b>НЕ має читати</b> при індексації (особисте, чернетки, архіви).
         Виключення теки поширюється на весь її вміст. Зміни зберігаються автоматично.
       </p>
 
       {loading && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '28px 4px', color: 'hsl(var(--muted-foreground))', fontSize: 13 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '28px 4px', color: 'hsl(var(--muted-foreground))', fontSize: 14 }}>
           <span style={{
             width: 20, height: 20, flexShrink: 0, borderRadius: '50%',
             border: '2.5px solid hsl(var(--muted))', borderTopColor: 'hsl(var(--primary))',
@@ -94,7 +94,7 @@ export default function DriveTreeManager({ companyId }: { companyId: string }) {
           <style>{`@keyframes dtm-spin { to { transform: rotate(360deg); } }`}</style>
         </div>
       )}
-      {err && <p style={{ color: 'hsl(0 70% 60%)', fontSize: 12.5 }}>{err}</p>}
+      {err && <p style={{ color: 'hsl(0 70% 60%)', fontSize: 12 }}>{err}</p>}
 
       {tree && !loading && (
         <>
@@ -102,7 +102,7 @@ export default function DriveTreeManager({ companyId }: { companyId: string }) {
             Тек: <b>{stats.folders}</b> · файлів: <b>{stats.files}</b> · виключено позначок: <b>{excluded.size}</b>
           </div>
           {tree.length === 0 ? (
-            <p style={{ fontSize: 13, color: 'hsl(var(--muted-foreground))' }}>Папка порожня або немає доступу.</p>
+            <p style={{ fontSize: 14, color: 'hsl(var(--muted-foreground))' }}>Папка порожня або немає доступу.</p>
           ) : (
             <div style={{ maxHeight: 520, overflowY: 'auto', border: '1px solid hsl(var(--border))', borderRadius: 8, padding: 8 }}>
               <TreeLevel nodes={tree} level={0} excluded={excluded} ancestorExcluded={false} onToggle={toggle} />
@@ -136,10 +136,10 @@ function Row({ node, level, excluded, ancestorExcluded, onToggle }: {
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '4px 4px', borderRadius: 6, fontSize: 13.5, opacity: off ? 0.5 : 1 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '4px 4px', borderRadius: 6, fontSize: 14, opacity: off ? 0.5 : 1 }}>
         {/* стрілка розкриття (тільки для тек) */}
         {node.isFolder ? (
-          <span onClick={() => setOpen((o) => !o)} style={{ width: 12, cursor: 'pointer', color: 'hsl(var(--muted-foreground))', fontSize: 10 }}>
+          <span onClick={() => setOpen((o) => !o)} style={{ width: 12, cursor: 'pointer', color: 'hsl(var(--muted-foreground))', fontSize: 12 }}>
             {kids.length ? (open ? '▾' : '▸') : ''}
           </span>
         ) : <span style={{ width: 12 }} />}
@@ -153,12 +153,12 @@ function Row({ node, level, excluded, ancestorExcluded, onToggle }: {
         >
           {node.name}
         </a>
-        {node.isFolder && !!kids.length && <span style={{ fontSize: 11, color: 'hsl(var(--muted-foreground))' }}>({kids.length})</span>}
+        {node.isFolder && !!kids.length && <span style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>({kids.length})</span>}
 
         {/* перемикач виключення — недоступний, якщо предок уже виключено */}
         {ancestorExcluded ? (
           <span title="виключено разом із текою-предком" style={{
-            flexShrink: 0, fontSize: 11.5, fontWeight: 600, padding: '3px 9px', borderRadius: 999,
+            flexShrink: 0, fontSize: 12, fontWeight: 600, padding: '3px 9px', borderRadius: 999,
             background: 'hsl(220 12% 26% / 0.6)', color: 'hsl(220 10% 70%)', border: '1px solid hsl(var(--border))',
           }}>🚫 виключено</span>
         ) : (
@@ -166,7 +166,7 @@ function Row({ node, level, excluded, ancestorExcluded, onToggle }: {
             onClick={() => onToggle(node.id)}
             title={selfExcluded ? 'Повернути в індексацію' : 'Виключити з індексації'}
             style={{
-              flexShrink: 0, cursor: 'pointer', fontSize: 11.5, fontWeight: 600, padding: '3px 9px', borderRadius: 999,
+              flexShrink: 0, cursor: 'pointer', fontSize: 12, fontWeight: 600, padding: '3px 9px', borderRadius: 999,
               background: selfExcluded ? 'hsl(220 14% 30%)' : 'transparent',
               color: selfExcluded ? 'hsl(220 12% 88%)' : 'hsl(var(--muted-foreground))',
               border: '1px solid hsl(var(--border))',

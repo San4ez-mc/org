@@ -26,8 +26,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   }
 
   return (
-    <html lang="uk" className={`dark ${ui.variable}`}>
+    <html lang="uk" className={`dark ${ui.variable}`} suppressHydrationWarning>
       <body>
+        {/* Тема застосовується до першого малювання, щоб не блимало. */}
+        <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('org_theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.classList.toggle('dark',t==='dark')}catch(e){}" }} />
         <AppShell companies={companies} user={displayUser()} isSuperadmin={isSuperadmin}>{children}</AppShell>
       </body>
     </html>

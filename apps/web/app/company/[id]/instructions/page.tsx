@@ -69,20 +69,20 @@ export default async function InstructionsPage({ params, searchParams }: { param
               {(r.body || !r.driveDocId) && <StorageIcon place="platform" />}
               {r.driveDocId && <StorageIcon place="drive" />}
               <span style={{ fontSize: 14, fontWeight: 600 }}>{r.title}</span>
-              <span role="img" aria-label={r.status === 'ACTIVE' ? 'Діюча' : 'Чернетка'} title={r.status === 'ACTIVE' ? 'Діюча' : 'Чернетка'} style={{ width: 8, height: 8, borderRadius: '50%', flexShrink: 0, background: r.status === 'ACTIVE' ? '#6bbf72' : '#d6b84f' }} />
+              <span role="img" aria-label={r.status === 'ACTIVE' ? 'Діюча' : 'Чернетка'} title={r.status === 'ACTIVE' ? 'Діюча' : 'Чернетка'} style={{ width: 8, height: 8, borderRadius: '50%', flexShrink: 0, background: r.status === 'ACTIVE' ? 'hsl(var(--success))' : 'hsl(var(--warning))' }} />
             </span>
             <div style={muted}>Діє для: {reach(r)}</div>
           </summary>
           {r.composition && (
-            <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: 13, lineHeight: 1.5, margin: '10px 0 0', padding: 12, borderRadius: 8, background: 'hsl(var(--background))' }}>{`Зараз за оргструктурою\n${r.composition}`}</pre>
+            <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: 14, lineHeight: 1.5, margin: '10px 0 0', padding: 12, borderRadius: 8, background: 'hsl(var(--background))' }}>{`Зараз за оргструктурою\n${r.composition}`}</pre>
           )}
           {r.body ? (
-            <pre style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontFamily: 'inherit', fontSize: 13, lineHeight: 1.5, margin: '10px 0 0' }}>{r.body}</pre>
+            <pre style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontFamily: 'inherit', fontSize: 14, lineHeight: 1.5, margin: '10px 0 0' }}>{r.body}</pre>
           ) : r.driveDocId ? (
-            <a href={`https://docs.google.com/document/d/${r.driveDocId}`} target="_blank" rel="noreferrer" style={{ fontSize: 13 }}>Відкрити на Drive</a>
+            <a href={`https://docs.google.com/document/d/${r.driveDocId}`} target="_blank" rel="noreferrer" style={{ fontSize: 14 }}>Відкрити на Drive</a>
           ) : null}
           {pinnedTo(r.id).length > 0 && (
-            <div style={{ marginTop: 10, fontSize: 12.5 }}>
+            <div style={{ marginTop: 10, fontSize: 12 }}>
               <span style={muted}>Привʼязана до процесів:</span>
               {pinnedTo(r.id).map((x) => <a key={x.key} href={`/company/${params.id}/processes/${x.href}`} style={{ display: 'block', color: 'inherit' }}>⚙️ {x.text}</a>)}
             </div>
@@ -112,7 +112,7 @@ export default async function InstructionsPage({ params, searchParams }: { param
         {below.map(node)}
       </div>
     );
-    if (!own.length && !below.length) return <div key={u.id} style={{ fontSize: 13.5, fontWeight: 600, padding: '4px 0 4px 15px' }}>{heading}</div>;
+    if (!own.length && !below.length) return <div key={u.id} style={{ fontSize: 14, fontWeight: 600, padding: '4px 0 4px 15px' }}>{heading}</div>;
     return (
       <details key={u.id} open style={{ margin: '6px 0' }}>
         <summary style={{ cursor: 'pointer', fontSize: u.type === 'DIVISION' ? 15 : 13.5, fontWeight: 600, padding: '4px 0' }}>{heading}</summary>
@@ -124,7 +124,7 @@ export default async function InstructionsPage({ params, searchParams }: { param
   return (
     <div>
       <CompanyHeader company={company} />
-      <h2 style={{ fontSize: 16, fontWeight: 600, margin: '4px 0 6px' }}>Інструкції</h2>
+      <h1 style={{ fontSize: 16, fontWeight: 600, margin: '4px 0 6px' }}>Інструкції</h1>
       {[
         { label: 'Відділення', items: divisions, active: division?.id, all: base, href: (id: string) => `${base}?div=${id}`, show: true },
         { label: 'Відділ', items: departments, active: dept?.id, all: `${base}?div=${division?.id}`, href: (id: string) => `${base}?dept=${id}`, show: !!division },
@@ -145,12 +145,12 @@ export default async function InstructionsPage({ params, searchParams }: { param
       {!scope && (
         <>
       <h3 style={{ fontSize: 14, fontWeight: 600, margin: '18px 0 6px' }}>Google Drive</h3>
-      <p style={{ fontSize: 12.5, color: 'hsl(var(--muted-foreground))', marginBottom: 14 }}>
+      <p style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', marginBottom: 14 }}>
         Оригінали з Google Drive (Відділення побудови → Посадові інструкції). Клікни на інструкцію — відкриється на Drive.
       </p>
 
       <div style={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 'var(--radius)', padding: 14 }}>
-        {tree.length ? <DriveTree nodes={tree} /> : <p style={{ fontSize: 13, color: 'hsl(var(--muted-foreground))' }}>Папку інструкцій ще не знайдено на Drive.</p>}
+        {tree.length ? <DriveTree nodes={tree} /> : <p style={{ fontSize: 14, color: 'hsl(var(--muted-foreground))' }}>Папку інструкцій ще не знайдено на Drive.</p>}
       </div>
         </>
       )}

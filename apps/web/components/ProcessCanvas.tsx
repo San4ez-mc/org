@@ -26,12 +26,12 @@ function CardNode({ data, selected }: NodeProps) {
   return (
     <div style={{
       minWidth: 140, maxWidth: 220, padding: '8px 12px', borderRadius: kind === 'decision' ? 14 : 8,
-      border: `1.5px solid ${st.borderColor}`, background: st.background, color: '#fff', fontSize: 12.5,
+      border: `1.5px solid ${st.borderColor}`, background: st.background, color: '#fff', fontSize: 12,
       boxShadow: selected ? '0 0 0 2px hsl(var(--primary))' : 'none', textAlign: 'center',
     }}>
       <Handle type="target" position={Position.Top} style={{ background: '#888' }} />
-      {kind === 'decision' && <div style={{ fontSize: 10, opacity: 0.8 }}>◆ рішення</div>}
-      {data.postTitle && kind === 'step' && <div style={{ fontSize: 10, opacity: 0.7, marginBottom: 2 }}>{data.postTitle}</div>}
+      {kind === 'decision' && <div style={{ fontSize: 12, opacity: 0.8 }}>◆ рішення</div>}
+      {data.postTitle && kind === 'step' && <div style={{ fontSize: 12, opacity: 0.7, marginBottom: 2 }}>{data.postTitle}</div>}
       <div style={{ fontWeight: 500 }}>{data.label}</div>
       <Handle type="source" position={Position.Bottom} style={{ background: '#888' }} />
     </div>
@@ -115,7 +115,7 @@ export default function ProcessCanvas({ companyId, process, postTitles, onClose 
   const node = nodes.find((n) => n.id === selNode);
   const edge = edges.find((e) => e.id === selEdge);
   const ghost: React.CSSProperties = { background: 'transparent', border: '1px solid hsl(var(--border))', color: 'hsl(var(--muted-foreground))', borderRadius: 7, padding: '5px 10px', fontSize: 12, cursor: 'pointer' };
-  const inp: React.CSSProperties = { background: 'hsl(var(--background))', border: '1px solid hsl(var(--border))', borderRadius: 7, padding: '6px 9px', color: 'inherit', fontSize: 13, width: '100%' };
+  const inp: React.CSSProperties = { background: 'hsl(var(--background))', border: '1px solid hsl(var(--border))', borderRadius: 7, padding: '6px 9px', color: 'inherit', fontSize: 14, width: '100%' };
 
   return (
     <div style={{ marginTop: 10 }}>
@@ -149,7 +149,7 @@ export default function ProcessCanvas({ companyId, process, postTitles, onClose 
         </div>
 
         {/* панель редагування вибраного */}
-        <div style={{ width: 210, flex: '0 0 210px', border: '1px solid hsl(var(--border))', borderRadius: 8, padding: 12, fontSize: 12.5, height: 'fit-content' }}>
+        <div style={{ width: 210, flex: '0 0 210px', border: '1px solid hsl(var(--border))', borderRadius: 8, padding: 12, fontSize: 12, height: 'fit-content' }}>
           {node ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div style={{ fontWeight: 600 }}>Блок</div>
@@ -167,13 +167,13 @@ export default function ProcessCanvas({ companyId, process, postTitles, onClose 
                   {postTitles.map((t) => <option key={t} value={t}>{t}</option>)}
                 </select>
               )}
-              <button style={{ ...ghost, borderColor: '#e07a7a', color: '#e07a7a' }} onClick={() => delNode(node.id)}>Видалити блок</button>
+              <button style={{ ...ghost, borderColor: 'hsl(var(--danger))', color: 'hsl(var(--danger))' }} onClick={() => delNode(node.id)}>Видалити блок</button>
             </div>
           ) : edge ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div style={{ fontWeight: 600 }}>Звʼязок</div>
               <input style={inp} placeholder="Мітка (напр. так / ні)" value={String(edge.label ?? '')} onChange={(e) => patchEdge(edge.id, e.target.value)} />
-              <button style={{ ...ghost, borderColor: '#e07a7a', color: '#e07a7a' }} onClick={() => delEdge(edge.id)}>Видалити звʼязок</button>
+              <button style={{ ...ghost, borderColor: 'hsl(var(--danger))', color: 'hsl(var(--danger))' }} onClick={() => delEdge(edge.id)}>Видалити звʼязок</button>
             </div>
           ) : (
             <div style={{ color: 'hsl(var(--muted-foreground))', lineHeight: 1.5 }}>

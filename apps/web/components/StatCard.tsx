@@ -1,19 +1,20 @@
 'use client';
+import { askConfirm } from '@/components/confirm';
 import { useState, useTransition } from 'react';
 import type { Statistic, StatPoint } from '@/lib/api';
 import { addPoint, deleteStatistic, updateStatistic } from '@/app/company/[id]/actions';
 
 const card = { background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 'var(--radius)' } as const;
 const muted = { color: 'hsl(var(--muted-foreground))' } as const;
-const inp = { background: 'hsl(var(--background))', border: '1px solid hsl(var(--border))', borderRadius: 7, padding: '5px 8px', color: 'inherit', fontSize: 13 } as const;
+const inp = { background: 'hsl(var(--background))', border: '1px solid hsl(var(--border))', borderRadius: 7, padding: '5px 8px', color: 'inherit', fontSize: 14 } as const;
 const ghost = { background: 'transparent', border: '1px solid hsl(var(--border))', color: 'hsl(var(--muted-foreground))', borderRadius: 7, padding: '5px 10px', fontSize: 12, cursor: 'pointer' } as const;
 
-const GOOD = '#4caf82';
-const BAD = '#e07a7a';
+const GOOD = 'hsl(var(--success))';
+const BAD = 'hsl(var(--danger))';
 
 function Chart({ points, good }: { points: StatPoint[]; good: (delta: number) => string }) {
   const W = 560, H = 130, pad = 14;
-  if (points.length === 0) return <div style={{ ...muted, fontSize: 12.5, padding: '18px 0' }}>Ще немає даних — додай першу точку нижче.</div>;
+  if (points.length === 0) return <div style={{ ...muted, fontSize: 12, padding: '18px 0' }}>Ще немає даних — додай першу точку нижче.</div>;
   const vals = points.map((p) => p.value);
   const min = Math.min(...vals), max = Math.max(...vals);
   const span = max - min || 1;
@@ -56,15 +57,15 @@ export default function StatCard({ companyId, statistic }: { companyId: string; 
     <div style={{ ...card, padding: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
         <div>
-          <div style={{ fontWeight: 600, fontSize: 15 }}>{statistic.name} {statistic.unit && <span style={muted}>, {statistic.unit}</span>}</div>
+          <div style={{ fontWeight: 600, fontSize: 14 }}>{statistic.name} {statistic.unit && <span style={muted}>, {statistic.unit}</span>}</div>
           <div style={{ fontSize: 12, ...muted, marginTop: 2 }}>
             {statistic.orgUnit.name} · {statistic.higherIsBetter ? 'краще ↑' : 'краще ↓'}
           </div>
         </div>
         {last && (
           <div style={{ textAlign: 'right' }}>
-            <span style={{ fontSize: 22, fontWeight: 700, color: good(delta) }}>{arrow} {last.value}</span>
-            <div style={{ fontSize: 11, ...muted }}>останнє · {last.date}</div>
+            <span style={{ fontSize: 20, fontWeight: 700, color: good(delta) }}>{arrow} {last.value}</span>
+            <div style={{ fontSize: 12, ...muted }}>останнє · {last.date}</div>
           </div>
         )}
       </div>
@@ -76,13 +77,13 @@ export default function StatCard({ companyId, statistic }: { companyId: string; 
         <input placeholder="значення" value={value} onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submit()} style={{ ...inp, width: 110 }} />
         <button style={{ ...ghost, borderColor: 'hsl(var(--primary))', color: 'hsl(var(--primary))' }} disabled={pending} onClick={submit}>{pending ? '…' : '+ точка'}</button>
         <span style={{ flex: 1 }} />
-        <button style={{ ...ghost, borderColor: BAD, color: BAD }} onClick={() => { if (confirm(`Видалити статистику «${statistic.name}»?`)) start(() => deleteStatistic(companyId, statistic.id)); }}>Видалити</button>
+        <button style={{ ...ghost, borderColor: BAD, color: BAD }} onClick={async () => { if (await askConfirm(`Видалити статистику «${statistic.name}»?`)) start(() => deleteStatistic(companyId, statistic.id)); }}>Видалити</button>
       </div>
 
       {n > 0 && (
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
           {pts.map((p) => (
-            <span key={p.date} style={{ fontSize: 11, ...muted, border: '1px solid hsl(var(--border))', borderRadius: 6, padding: '1px 6px', display: 'inline-flex', gap: 5, alignItems: 'center' }}>
+            <span key={p.date} style={{ fontSize: 12, ...muted, border: '1px solid hsl(var(--border))', borderRadius: 6, padding: '1px 6px', display: 'inline-flex', gap: 5, alignItems: 'center' }}>
               {p.date}: <b style={{ color: 'hsl(var(--foreground))' }}>{p.value}</b>
               <button onClick={() => removePoint(p.date)} style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', padding: 0, fontSize: 12 }}>×</button>
             </span>

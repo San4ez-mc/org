@@ -6,10 +6,10 @@ const card: React.CSSProperties = {
   background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))',
   borderRadius: 'var(--radius)', padding: 16, margin: '16px 0',
 };
-const muted: React.CSSProperties = { color: 'hsl(var(--muted-foreground))', fontSize: 12.5 };
+const muted: React.CSSProperties = { color: 'hsl(var(--muted-foreground))', fontSize: 12 };
 const btn: React.CSSProperties = {
   background: 'hsl(var(--foreground) / 0.10)', color: 'hsl(var(--foreground))',
-  border: '1px solid hsl(var(--border))', borderRadius: 9, padding: '7px 13px', fontSize: 13, fontWeight: 600, cursor: 'pointer',
+  border: '1px solid hsl(var(--border))', borderRadius: 9, padding: '7px 13px', fontSize: 14, fontWeight: 600, cursor: 'pointer',
 };
 
 export default function InstructionsFolderPanel({ companyId }: { companyId: string }) {
@@ -41,7 +41,7 @@ export default function InstructionsFolderPanel({ companyId }: { companyId: stri
 
   return (
     <div style={card}>
-      <div style={{ fontWeight: 600, fontSize: 15, marginBottom: 4 }}>📝 Папка для посадових інструкцій</div>
+      <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 4 }}>📝 Папка для посадових інструкцій</div>
       <p style={{ ...muted, margin: '0 0 10px', lineHeight: 1.5 }}>
         Признач теку, куди система <b>записуватиме</b> посадові інструкції. Рекомендовано — <b>централізовано</b>:
         всі інструкції зберігаються в одному місці («1. Відділення побудови → Посадові інструкції»), а в папки окремих
@@ -59,8 +59,8 @@ export default function InstructionsFolderPanel({ companyId }: { companyId: stri
 
       {current ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 13, color: 'hsl(142 45% 65%)' }}>✅ Обрано:</span>
-          <a href={`https://drive.google.com/drive/folders/${current}`} target="_blank" style={{ fontSize: 13, color: 'hsl(var(--primary))' }}>{curName || current.slice(0, 16) + '…'}</a>
+          <span style={{ fontSize: 14, color: 'hsl(142 45% 65%)' }}>✅ Обрано:</span>
+          <a href={`https://drive.google.com/drive/folders/${current}`} target="_blank" style={{ fontSize: 14, color: 'hsl(var(--primary))' }}>{curName || current.slice(0, 16) + '…'}</a>
           <span style={muted}>· змінити нижче</span>
         </div>
       ) : (
@@ -74,7 +74,7 @@ export default function InstructionsFolderPanel({ companyId }: { companyId: stri
               <div style={{ ...muted, marginBottom: 6 }}>Знайдені відповідні теки:</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
                 {info.suggestions.map((s) => (
-                  <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5 }}>
+                  <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12 }}>
                     <span>📁</span>
                     <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={s.path}>{s.name}<span style={muted}> {s.path}</span></span>
                     {current === s.id ? <span style={{ ...muted, color: 'hsl(142 45% 65%)' }}>обрано</span>
@@ -91,7 +91,7 @@ export default function InstructionsFolderPanel({ companyId }: { companyId: stri
           </div>
         </div>
       )}
-      {err && <p style={{ color: 'hsl(0 70% 62%)', fontSize: 12.5, marginTop: 8 }}>{err}</p>}
+      {err && <p style={{ color: 'hsl(0 70% 62%)', fontSize: 12, marginTop: 8 }}>{err}</p>}
     </div>
   );
 }

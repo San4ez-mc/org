@@ -33,7 +33,7 @@ export default function Dialog({ spec, onClose }: { spec: DialogSpec; onClose: (
     });
   };
 
-  const button = { borderRadius: 10, padding: '9px 18px', fontSize: 13.5, fontWeight: 600, cursor: 'pointer', border: '1px solid hsl(var(--border))' } as const;
+  const button = { borderRadius: 10, padding: '9px 18px', fontSize: 14, fontWeight: 600, cursor: 'pointer', border: '1px solid hsl(var(--border))' } as const;
 
   return (
     <dialog
@@ -44,8 +44,8 @@ export default function Dialog({ spec, onClose }: { spec: DialogSpec; onClose: (
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <form onSubmit={submit} style={{ padding: 22 }}>
-        <h2 style={{ fontSize: 17, fontWeight: 700, margin: 0 }}>{spec.title}</h2>
-        {spec.note && <p style={{ fontSize: 13, color: 'hsl(var(--muted-foreground))', margin: '6px 0 0' }}>{spec.note}</p>}
+        <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>{spec.title}</h2>
+        {spec.note && <p style={{ fontSize: 14, color: 'hsl(var(--muted-foreground))', margin: '6px 0 0' }}>{spec.note}</p>}
         {spec.field && (
           <label style={{ display: 'block', fontSize: 12, color: 'hsl(var(--muted-foreground))', marginTop: 16 }}>
             {spec.field.label}
@@ -58,7 +58,7 @@ export default function Dialog({ spec, onClose }: { spec: DialogSpec; onClose: (
             />
           </label>
         )}
-        {error && <p role="alert" style={{ fontSize: 13, color: '#f0a0a0', margin: '10px 0 0' }}>{error}</p>}
+        {error && <p role="alert" style={{ fontSize: 14, color: 'hsl(var(--danger))', margin: '10px 0 0' }}>{error}</p>}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 20 }}>
           <button type="button" onClick={onClose} style={{ ...button, background: 'transparent', color: 'inherit' }}>Скасувати</button>
           <button type="submit" disabled={pending || (!!spec.field && !value.trim())} style={{ ...button, background: 'hsl(var(--primary))', borderColor: 'transparent', color: '#fff' }}>

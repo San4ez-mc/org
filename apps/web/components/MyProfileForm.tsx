@@ -5,8 +5,8 @@ import { updateMyProfile } from '@/app/me/[token]/actions';
 type Member = { firstName: string; lastName: string | null; telegramUsername?: string | null; email?: string | null; birthDate?: string | null; photoUrl?: string | null };
 
 const card = { background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 'var(--radius)', padding: 16 } as const;
-const inp: React.CSSProperties = { background: 'hsl(var(--background))', border: '1px solid hsl(var(--border))', borderRadius: 8, padding: '8px 10px', color: 'inherit', fontSize: 13, width: '100%', boxSizing: 'border-box' };
-const lbl: React.CSSProperties = { fontSize: 11.5, color: 'hsl(var(--muted-foreground))', marginBottom: 3 };
+const inp: React.CSSProperties = { background: 'hsl(var(--background))', border: '1px solid hsl(var(--border))', borderRadius: 8, padding: '8px 10px', color: 'inherit', fontSize: 14, width: '100%', boxSizing: 'border-box' };
+const lbl: React.CSSProperties = { fontSize: 12, color: 'hsl(var(--muted-foreground))', marginBottom: 3 };
 
 // #236 Самореєстрація: працівник доповнює власний профіль після входу за токеном.
 export default function MyProfileForm({ token, member }: { token: string; member: Member }) {
@@ -38,11 +38,11 @@ export default function MyProfileForm({ token, member }: { token: string; member
   if (!open) {
     return (
       <div style={{ ...card, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 18 }}>
-        <div style={{ fontSize: 13 }}>
+        <div style={{ fontSize: 14 }}>
           <span style={{ fontWeight: 600 }}>Мій профіль</span>
           <span style={{ color: 'hsl(var(--muted-foreground))' }}> · заповнено {filled}/3 контактів{done ? ' · збережено ✅' : ''}</span>
         </div>
-        <button onClick={() => setOpen(true)} style={{ background: 'hsl(var(--primary))', color: '#fff', border: 'none', borderRadius: 8, padding: '8px 14px', fontSize: 13, cursor: 'pointer' }}>
+        <button onClick={() => setOpen(true)} style={{ background: 'hsl(var(--primary))', color: '#fff', border: 'none', borderRadius: 8, padding: '8px 14px', fontSize: 14, cursor: 'pointer' }}>
           {filled < 3 ? 'Доповнити профіль' : 'Редагувати'}
         </button>
       </div>
@@ -60,10 +60,10 @@ export default function MyProfileForm({ token, member }: { token: string; member
         <div><div style={lbl}>Дата народження</div><input style={inp} type="date" value={f.birthDate} onChange={set('birthDate')} /></div>
         <div><div style={lbl}>Фото (URL)</div><input style={inp} value={f.photoUrl} onChange={set('photoUrl')} placeholder="https://..." /></div>
       </div>
-      {err && <div style={{ fontSize: 12, color: '#e07a7a', marginTop: 8 }}>{err}</div>}
+      {err && <div style={{ fontSize: 12, color: 'hsl(var(--danger))', marginTop: 8 }}>{err}</div>}
       <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-        <button onClick={save} disabled={pending} style={{ background: 'hsl(var(--primary))', color: '#fff', border: 'none', borderRadius: 8, padding: '8px 16px', fontSize: 13, cursor: 'pointer' }}>{pending ? 'Зберігаю…' : 'Зберегти'}</button>
-        <button onClick={() => setOpen(false)} disabled={pending} style={{ background: 'transparent', border: '1px solid hsl(var(--border))', color: 'inherit', borderRadius: 8, padding: '8px 16px', fontSize: 13, cursor: 'pointer' }}>Скасувати</button>
+        <button onClick={save} disabled={pending} style={{ background: 'hsl(var(--primary))', color: '#fff', border: 'none', borderRadius: 8, padding: '8px 16px', fontSize: 14, cursor: 'pointer' }}>{pending ? 'Зберігаю…' : 'Зберегти'}</button>
+        <button onClick={() => setOpen(false)} disabled={pending} style={{ background: 'transparent', border: '1px solid hsl(var(--border))', color: 'inherit', borderRadius: 8, padding: '8px 16px', fontSize: 14, cursor: 'pointer' }}>Скасувати</button>
       </div>
     </div>
   );

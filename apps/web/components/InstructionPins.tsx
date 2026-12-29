@@ -32,7 +32,7 @@ export default function InstructionPins({ companyId, processId, step, ids, all }
         <option value="">+ інструкція</option>
         {free.map((i) => <option key={i.id} value={i.id}>{i.title}</option>)}
       </select>
-      {error && <span role="alert" style={{ color: '#f0a0a0' }}>{error}</span>}
+      {error && <span role="alert" style={{ color: 'hsl(var(--danger))' }}>{error}</span>}
     </div>
   );
 }

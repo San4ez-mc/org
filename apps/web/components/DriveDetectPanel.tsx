@@ -6,19 +6,19 @@ const card: React.CSSProperties = {
   background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))',
   borderRadius: 'var(--radius)', padding: 16, margin: '16px 0',
 };
-const muted: React.CSSProperties = { color: 'hsl(var(--muted-foreground))', fontSize: 12.5 };
+const muted: React.CSSProperties = { color: 'hsl(var(--muted-foreground))', fontSize: 12 };
 const btn: React.CSSProperties = {
   background: 'hsl(var(--foreground) / 0.10)', color: 'hsl(var(--foreground))',
-  border: '1px solid hsl(var(--border))', borderRadius: 9, padding: '9px 16px', fontSize: 13.5, fontWeight: 600, cursor: 'pointer',
+  border: '1px solid hsl(var(--border))', borderRadius: 9, padding: '9px 16px', fontSize: 14, fontWeight: 600, cursor: 'pointer',
 };
 const chip: React.CSSProperties = {
-  fontSize: 12.5, padding: '4px 10px', borderRadius: 999, background: 'hsl(var(--muted))', color: 'hsl(var(--foreground))',
+  fontSize: 12, padding: '4px 10px', borderRadius: 999, background: 'hsl(var(--muted))', color: 'hsl(var(--foreground))',
 };
 
 function Group({ title, children, count }: { title: string; children: React.ReactNode; count: number }) {
   return (
     <div style={{ marginTop: 12 }}>
-      <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>{title} <span style={muted}>({count})</span></div>
+      <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 6 }}>{title} <span style={muted}>({count})</span></div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{children}</div>
     </div>
   );
@@ -38,13 +38,13 @@ export default function DriveDetectPanel({ companyId }: { companyId: string }) {
 
   return (
     <div style={card}>
-      <div style={{ fontWeight: 600, fontSize: 15, marginBottom: 4 }}>🧠 Що система зрозуміла про компанію</div>
+      <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 4 }}>🧠 Що система зрозуміла про компанію</div>
       <p style={{ ...muted, margin: '0 0 12px', lineHeight: 1.5 }}>
         ШІ проходить по проіндексованих документах і витягує відділи, посади, наявні інструкції та факти про компанію.
         Це <b>чернетка</b> — далі підтвердиш і на її основі будуватимемо орг-структуру.
       </p>
       <button style={btn} onClick={run} disabled={loading}>{loading ? 'Аналізую документи…' : (data ? '🔄 Проаналізувати ще раз' : '🧠 Визначити з документів')}</button>
-      {err && <p style={{ color: 'hsl(0 70% 62%)', fontSize: 12.5, marginTop: 8 }}>{err}</p>}
+      {err && <p style={{ color: 'hsl(0 70% 62%)', fontSize: 12, marginTop: 8 }}>{err}</p>}
 
       {data && (
         <div style={{ marginTop: 8 }}>

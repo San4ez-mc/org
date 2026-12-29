@@ -28,7 +28,7 @@ export default async function CompanyFolder({ params }: { params: { id: string }
   return (
     <div>
       <CompanyHeader company={company} />
-      <a href={`/company/${company.id}`} style={{ display: 'inline-block', margin: '4px 0 12px', fontSize: 13, color: 'hsl(var(--primary))', textDecoration: 'none' }}>
+      <a href={`/company/${company.id}`} style={{ display: 'inline-block', margin: '4px 0 12px', fontSize: 14, color: 'hsl(var(--primary))', textDecoration: 'none' }}>
         ← Повернутись до плану
       </a>
       <DriveConnectPanel

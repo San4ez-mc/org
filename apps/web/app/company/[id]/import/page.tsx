@@ -11,8 +11,8 @@ export default async function ImportPage({ params }: { params: { id: string } })
   return (
     <div>
       <CompanyHeader company={company} />
-      <h2 style={{ fontSize: 16, fontWeight: 600, margin: '4px 0 4px' }}>Імпорт даних</h2>
-      <p style={{ fontSize: 12.5, color: 'hsl(var(--muted-foreground))', marginBottom: 16 }}>
+      <h1 style={{ fontSize: 16, fontWeight: 600, margin: '4px 0 4px' }}>Імпорт даних</h1>
+      <p style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', marginBottom: 16 }}>
         Масовий залив відділів, посад і людей із файлу — без бота. Наявні записи не дублюються (пошук за назвою / поштою).
       </p>
       <ImportForm companyId={company.id} />

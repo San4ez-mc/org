@@ -2,9 +2,27 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Темна тема за замовчуванням. Сіро-синя основа: кольори відділень (PAEI) лишаються
-   єдиними яскравими плямами, червоний — лише для дії та вибраного. */
+/* Одна палітра на дві теми. Акцент один (фіолетовий); зелений, жовтий, червоний — лише статуси. */
 :root {
+  --background: 220 23% 97%;
+  --foreground: 222 30% 12%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 30% 12%;
+  --muted: 220 20% 93%;
+  --muted-foreground: 219 15% 38%;
+  --border: 220 16% 82%;
+  --primary: 251 68% 54%;
+  --primary-foreground: 0 0% 100%;
+  --link: 251 68% 50%;
+  --ring: 251 68% 54%;
+  --success: 135 55% 28%;
+  --warning: 38 90% 30%;
+  --danger: 0 65% 42%;
+  --danger-solid: 0 65% 45%;
+  --radius: 0.5rem;
+  color-scheme: light;
+}
+.dark {
   --background: 222 22% 9%;
   --foreground: 220 23% 95%;
   --card: 221 21% 13%;
@@ -12,10 +30,13 @@
   --muted: 221 20% 18%;
   --muted-foreground: 219 16% 69%;
   --border: 221 19% 24%;
-  --primary: 3 65% 54%;
-  --primary-foreground: 0 0% 100%;
-  --ring: 213 90% 68%;
-  --radius: 0.625rem;
+  --primary: 251 82% 62%;
+  --link: 253 100% 77%;
+  --ring: 253 100% 77%;
+  --success: 127 40% 59%;
+  --warning: 45 62% 57%;
+  --danger: 0 66% 68%;
+  color-scheme: dark;
 }
 
 * {
@@ -25,11 +46,16 @@ body {
   background: hsl(var(--background));
   color: hsl(var(--foreground));
   font-family: var(--font-ui), system-ui, -apple-system, 'Segoe UI', sans-serif;
-  line-height: 1.45;
+  font-size: 14px;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
 button, input, select, textarea { font-family: inherit; }
 h1, h2, h3 { text-wrap: balance; letter-spacing: -0.01em; }
+h1 { font-size: 28px !important; line-height: 1.2; }
+h2 { font-size: 20px !important; line-height: 1.3; }
+h3 { font-size: 16px !important; }
+a { color: hsl(var(--link)); }
 a, button, summary, select { transition: background-color 0.12s, border-color 0.12s, filter 0.12s; }
 button:not(:disabled):hover, nav a:hover { filter: brightness(1.25); }
 button:disabled { opacity: 0.55; cursor: default; }
@@ -38,8 +64,39 @@ summary { list-style-position: outside; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+/* ── Бокове меню ── */
+.side { width: 224px; flex: 0 0 224px; box-sizing: border-box; padding: 8px; border-right: 1px solid hsl(var(--border)); background: hsl(var(--card)); display: flex; flex-direction: column; gap: 16px; }
+.side-rail { width: 56px; flex-basis: 56px; }
+.side-rail .side-label, .side-rail .side-title { display: none; }
+.side-title { font-size: 12px; font-weight: 600; color: hsl(var(--muted-foreground)); padding: 0 8px 4px; }
+.side-link { display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 8px; text-decoration: none; color: hsl(var(--muted-foreground)); white-space: nowrap; overflow: hidden; }
+.side-link[aria-current='page'] { background: hsl(var(--primary) / 0.16); color: hsl(var(--link)); font-weight: 600; }
+.side-collapse { align-self: flex-end; background: none; border: none; cursor: pointer; color: hsl(var(--muted-foreground)); padding: 0 8px; }
+.side-rail .side-collapse { align-self: center; }
+.menu-fab { display: none; }
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 32px; background: none; border: 1px solid hsl(var(--border)); border-radius: 8px; color: hsl(var(--muted-foreground)); cursor: pointer; }
+.card-icon { display: inline-flex; align-items: flex-start; justify-content: center; min-width: 24px; padding: 0; background: none; border: none; color: hsl(var(--muted-foreground)); cursor: pointer; }
+
+/* ── Телефон: меню ховається, таблиці стають картками, цілі від 44 px ── */
 @media (max-width: 700px) {
-  main { padding: 8px 10px !important; }
+  main { padding: 8px !important; }
+  h1 { font-size: 24px !important; }
+  header { padding-left: 56px !important; }
+  header .app-name, header .user-name { display: none; }
+  .menu-fab { display: inline-flex; align-items: center; justify-content: center; position: fixed; top: 0; left: 4px; z-index: 40; width: 44px; height: 44px; background: none; border: none; color: inherit; cursor: pointer; }
+  .side { display: none; }
+  .side.side-open { display: flex; position: fixed; top: 44px; bottom: 0; left: 0; z-index: 30; width: 264px; overflow-y: auto; box-shadow: 0 8px 32px rgb(0 0 0 / 0.35); }
+  .side-open .side-label, .side-open .side-title { display: inline; }
+  .side-collapse { display: none; }
+  button, select, input:not([type='checkbox']):not([type='radio']), .side-link, summary { min-height: 44px; }
+  .icon-btn, .card-icon { min-width: 44px; }
+  table.cards { min-width: 0 !important; }
+  table.cards thead { display: none; }
+  table.cards, table.cards tbody, table.cards tr, table.cards td { display: block; width: auto !important; }
+  table.cards tr { border-top: 1px solid hsl(var(--border)); padding: 8px 0; }
+  table.cards td { border: none !important; padding: 4px 12px !important; text-align: left !important; white-space: normal !important; }
+  table.cards td[data-label]::before { content: attr(data-label); display: block; font-size: 12px; font-weight: 400; color: hsl(var(--muted-foreground)); }
+  table.cards select { width: 100% !important; }
 }
 
 /* PAEI-кольори Адізеса (для бейджів у оргсхемі) */

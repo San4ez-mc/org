@@ -6,6 +6,7 @@ import { updateOrgUnit, addDepartment, addPost, deleteUnit, moveUnit } from '@/a
 import PostPanel from '@/components/PostPanel';
 import PersonIcon from '@/components/PersonIcon';
 import Dialog, { type DialogSpec } from '@/components/Dialog';
+import Icon from '@/components/Icon';
 
 // #214 Міні-графік тренду статистики на картці одиниці.
 function Sparkline({ stat }: { stat: Statistic }) {
@@ -22,7 +23,7 @@ function Sparkline({ stat }: { stat: Statistic }) {
   });
   const up = vals[vals.length - 1] >= vals[0];
   const good = up === stat.higherIsBetter;
-  const color = good ? '#6bbf72' : '#e07a7a';
+  const color = good ? 'hsl(var(--success))' : 'hsl(var(--danger))';
   const last = pts[pts.length - 1].value;
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }} title={`${stat.name}: ${last}${stat.unit ? ' ' + stat.unit : ''}`}>
@@ -30,7 +31,7 @@ function Sparkline({ stat }: { stat: Statistic }) {
         <polyline points={coords.join(' ')} fill="none" stroke={color} strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" />
         <circle cx={coords[coords.length - 1].split(',')[0]} cy={coords[coords.length - 1].split(',')[1]} r={2} fill={color} />
       </svg>
-      <span style={{ fontSize: 10, color: 'hsl(var(--muted-foreground))', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+      <span style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
         {stat.name}: <b style={{ color }}>{last}{stat.unit ? ` ${stat.unit}` : ''}</b>
       </span>
     </div>
@@ -101,20 +102,20 @@ function Connectors({ from, to, height, width }: { from: number; to: number[]; h
 }
 
 /** Коробка керівника, поставлена по центру своєї групи колонок. */
-function Chief({ x, name, holder }: { x: number; name: string; holder?: { name: string; isAgent?: boolean } }) {
+function Chief({ x, name, holder, people }: { x: number; name: string; holder?: { name: string; isAgent?: boolean }; people: boolean }) {
   const w = CHIEF_W;
   return (
     <div
       style={{
-        position: 'absolute', left: x - w / 2, width: w, boxSizing: 'border-box',
+        position: 'absolute', left: x - w / 2, width: w, top: 0, bottom: 0, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'center',
         background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))',
         borderRadius: 8, padding: '7px 10px', textAlign: 'center',
       }}
     >
       <div style={{ fontSize: 12, fontWeight: 600, lineHeight: 1.25 }}>{name}</div>
-      {holder && (
-        <div style={{ fontSize: 11, color: 'hsl(var(--muted-foreground))', marginTop: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
-          <PersonIcon agent={holder.isAgent} /> {holder.name}
+      {people && (
+        <div style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', marginTop: 4, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          <PersonIcon agent={holder?.isAgent} vacant={!holder} /> {holder?.name ?? 'відповідального поки немає'}
         </div>
       )}
     </div>
@@ -155,6 +156,33 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
     if (restored) saveView(scale);
   }, [scale, collapsed, restored]); // eslint-disable-line react-hooks/exhaustive-deps
   const [openPostId, setOpenPostId] = useState<string | null>(null);
+  const pan = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const [panning, setPanning] = useState(false);
+  const panned = useRef(false);
+  const panProps = {
+    onPointerDown: (e: React.PointerEvent) => {
+      panned.current = false;
+      if (e.pointerType === 'touch' || e.button !== 0 || (e.target as HTMLElement).closest('button, a, input, select, textarea, label, [draggable="true"]')) return;
+      pan.current = { x: e.clientX, y: e.clientY, moved: false };
+    },
+    onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => {
+      const p = pan.current;
+      if (!p) return;
+      const dx = e.clientX - p.x, dy = e.clientY - p.y;
+      if (!p.moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+      if (!p.moved) { p.moved = true; panned.current = true; setPanning(true); e.currentTarget.setPointerCapture(e.pointerId); }
+      e.preventDefault();
+      const view = e.currentTarget;
+      view.scrollLeft -= dx;
+      if (view.scrollHeight > view.clientHeight) view.scrollTop -= dy; else window.scrollBy(0, -dy);
+      p.x = e.clientX;
+      p.y = e.clientY;
+    },
+    onPointerUp: () => { pan.current = null; setPanning(false); },
+    onPointerCancel: () => { pan.current = null; setPanning(false); },
+    // Після перетягування клік не повинен відкривати редагування.
+    onClickCapture: (e: React.MouseEvent) => { if (panned.current) { e.stopPropagation(); e.preventDefault(); panned.current = false; } },
+  };
   const [editId, setEditId] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
 
@@ -193,7 +221,7 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
       a.download = `org-structure.${kind}`;
       a.click();
     } catch (e) {
-      alert('Не вдалося експортувати: ' + (e as Error).message);
+      setDialog({ title: 'Не вдалося експортувати', note: (e as Error).message, action: 'Зрозуміло', run: async () => {} });
     } finally {
       setExporting(false);
     }
@@ -205,11 +233,14 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
 
   // Люди на посаді
   const peopleOf = (postId: string): { name: string; isAgent?: boolean }[] =>
-    members.filter((m) => m.posts.some((p) => p.postUnitId === postId)).map((m) => ({ name: `${m.firstName} ${m.lastName ?? ''}`.trim(), isAgent: m.isAgent }));
+    members.filter((m) => m.posts.some((p) => p.postUnitId === postId)).map((m) => ({ name: m.sessionName ? `сесія «${m.sessionName}»` : `${m.firstName} ${m.lastName ?? ''}`.trim(), isAgent: m.isAgent }));
 
   const admin = byBoard(7);
   // Керівні посади стоять або прямо у відділенні, або в його відділах.
   const leadership = admin ? [...childrenOf(admin.id, 'POST'), ...childrenOf(admin.id, 'DEPARTMENT').flatMap((d) => childrenOf(d.id, 'POST'))] : [];
+
+  /** Хто на керівній посаді з такою назвою (якщо посади чи людини нема — вакансія). */
+  const holderOf = (name: string) => peopleOf(leadership.find((p) => p.name.toLowerCase() === name.toLowerCase())?.id ?? '')[0];
 
   const btn = { width: 30, height: 30, borderRadius: 8, border: '1px solid hsl(var(--border))', background: 'hsl(var(--card))', color: 'hsl(var(--foreground))', cursor: 'pointer', fontSize: 16 } as const;
 
@@ -230,12 +261,12 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
         onDragStart={() => setDraggedPost({ id: p.id, parentId: p.parentId ?? null })}
         onDragEnd={() => { setDraggedPost(null); setDropTarget(null); }}
         title="Клік — інструкція, перетягни — в інший підрозділ"
-        style={{ fontSize: 11.5, background: 'hsl(var(--muted))', borderRadius: 6, padding: '3px 7px', marginBottom: 4, display: 'flex', justifyContent: 'space-between', gap: 6, cursor: 'grab', opacity: draggedPost?.id === p.id ? 0.4 : 1 }}
+        style={{ fontSize: 12, background: 'hsl(var(--muted))', borderRadius: 6, padding: '3px 7px', marginBottom: 4, display: 'flex', justifyContent: 'space-between', gap: 6, cursor: 'grab', opacity: draggedPost?.id === p.id ? 0.4 : 1 }}
       >
         <span onClick={() => setOpenPostId(p.id)} style={{ cursor: 'pointer' }} title="Відкрити посаду та інструкцію">
           <span style={{ display: 'block', fontWeight: 600 }}>{p.name}</span>
           {units.find((u) => u.id === p.reportsToUnitId) && (
-            <span style={{ display: 'block', color: 'hsl(var(--muted-foreground))', fontSize: 10.5 }}>↳ керівник: {units.find((u) => u.id === p.reportsToUnitId)!.name}</span>
+            <span style={{ display: 'block', color: 'hsl(var(--muted-foreground))', fontSize: 12 }}>↳ керівник: {units.find((u) => u.id === p.reportsToUnitId)!.name}</span>
           )}
           {showPeople && (people.length ? people.map((h) => (
             <span key={h.name} style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 3, color: 'hsl(var(--muted-foreground))' }}>
@@ -251,17 +282,17 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
           href={`/company/${companyId}/instructions?post=${p.id}`}
           title={`Інструкції посади «${p.name}»`}
           aria-label={`Інструкції посади ${p.name}`}
-          style={{ textDecoration: 'none', fontSize: 15, padding: '0 4px', alignSelf: 'flex-start' }}
+          className="card-icon"
         >
-          📄
+          <Icon name="doc" size={16} />
         </a>
-        <button title="Редагувати посаду" aria-label={`Редагувати посаду ${p.name}`} onClick={() => setEditId(p.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '0 2px', fontSize: 13, alignSelf: 'flex-start' }}>
-          ✏️
+        <button title="Редагувати посаду" aria-label={`Редагувати посаду ${p.name}`} onClick={() => setEditId(p.id)} className="card-icon">
+          <Icon name="edit" size={16} />
         </button>
         <button
           title="Видалити посаду"
           onClick={() => askDelete(p)}
-          style={{ background: 'none', border: 'none', color: 'hsl(var(--muted-foreground))', cursor: 'pointer', padding: 0, fontSize: 13, lineHeight: 1 }}
+          style={{ background: 'none', border: 'none', color: 'hsl(var(--muted-foreground))', cursor: 'pointer', padding: 0, fontSize: 14, lineHeight: 1 }}
         >
           ×
         </button>
@@ -269,7 +300,7 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
     );
   };
 
-  const addButton = { background: 'none', border: '1px dashed hsl(var(--border))', color: 'hsl(var(--muted-foreground))', borderRadius: 6, padding: '4px 7px', fontSize: 11, cursor: 'pointer', width: '100%' } as const;
+  const addButton = { background: 'none', border: '1px dashed hsl(var(--border))', color: 'hsl(var(--muted-foreground))', borderRadius: 6, padding: '4px 7px', fontSize: 12, cursor: 'pointer', width: '100%' } as const;
   const nameOf = (id: string) => units.find((u) => u.id === id)?.name ?? '';
 
   const AddDept = ({ divisionId }: { divisionId: string }) => (
@@ -295,7 +326,7 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
       {/* Панель інструментів */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
         <button style={btn} onClick={() => setScale((s) => Math.max(0.4, +(s - 0.1).toFixed(2)))} title="Зменшити">−</button>
-        <span style={{ fontSize: 13, color: 'hsl(var(--muted-foreground))', width: 44, textAlign: 'center' }}>{Math.round(scale * 100)}%</span>
+        <span style={{ fontSize: 14, color: 'hsl(var(--muted-foreground))', width: 44, textAlign: 'center' }}>{Math.round(scale * 100)}%</span>
         <button style={btn} onClick={() => setScale((s) => Math.min(1.6, +(s + 0.1).toFixed(2)))} title="Збільшити">+</button>
         <button style={{ ...btn, width: 'auto', padding: '0 10px', fontSize: 12 }} onClick={() => setScale(1)}>Скинути</button>
         {collapsed.length > 0 && <button style={{ ...btn, width: 'auto', padding: '0 10px', fontSize: 12 }} onClick={() => setCollapsed([])}>Розгорнути всі</button>}
@@ -307,7 +338,7 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
 
         <div style={{ display: 'flex', gap: 10, marginLeft: 'auto', flexWrap: 'wrap' }}>
           {([['P', 'Виробник'], ['A', 'Адміністратор'], ['E', 'Підприємець'], ['I', 'Інтегратор']] as const).map(([r, n]) => (
-            <span key={r} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: 'hsl(var(--muted-foreground))' }}>
+            <span key={r} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>
               <span style={{ width: 10, height: 10, borderRadius: 3, background: PAEI_COLOR[r] }} /> {r} · {n}
             </span>
           ))}
@@ -316,34 +347,35 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
 
       <div
         ref={viewRef}
+        {...panProps}
         onScroll={(e) => { if (!restored) return; pos.current = { x: e.currentTarget.scrollLeft, y: e.currentTarget.scrollTop }; saveView(scale); }}
-        style={{ overflow: 'auto', border: '1px solid hsl(var(--border))', borderRadius: 'var(--radius)', background: 'hsl(var(--background))', padding: 16 }}
+        style={{ overflow: 'auto', border: '1px solid hsl(var(--border))', borderRadius: 'var(--radius)', background: 'hsl(var(--background))', padding: 16, cursor: panning ? 'grabbing' : 'grab', userSelect: panning ? 'none' : undefined }}
       >
         <div style={{ transform: `scale(${scale})`, transformOrigin: 'top left', width: 'max-content', transition: 'transform 0.12s' }}>
           <div ref={boardRef} style={{ width: 'max-content', background: 'hsl(var(--background))', padding: 4 }}>
           {/* ── Верхівка: рада засновників і виконавчий директор ── */}
-          <div style={{ position: 'relative', width: boardW, height: 46 }}>
+          <div style={{ position: 'relative', width: boardW, height: 80 }}>
             {/* Рада засновників стоїть над 7-м відділенням і звʼязана з директором. */}
-            <div style={{ position: 'absolute', left: directorAt[0], width: directorAt[1] - directorAt[0], top: 17, height: 1.5, background: LINE }} />
-            <Chief x={directorAt[0]} name={COUNCIL.name} />
+            <div style={{ position: 'absolute', left: directorAt[0], width: directorAt[1] - directorAt[0], top: 40, height: 1.5, background: LINE }} />
+            <Chief x={directorAt[0]} name={COUNCIL.name} people={showPeople} holder={holderOf(COUNCIL.name)} />
             {/* Якщо в компанії є своя назва першої особи (напр. «Генеральний директор») — показуємо її. */}
             <Chief
               x={directorAt[1]}
               name={leadership.find((p) => /директор/i.test(p.name))?.name ?? CEO.name}
-              holder={showPeople ? peopleOf((leadership.find((p) => /директор/i.test(p.name)) ?? leadership[0])?.id ?? '')[0] : undefined}
+              people={showPeople}
+              holder={peopleOf(leadership.find((p) => /директор/i.test(p.name))?.id ?? '')[0]}
             />
           </div>
 
           {/* Директор → заступники. Рада засновників іде вниз своєю лінією. */}
-          <Connectors
-            from={directorAt[1]}
-            to={chiefs}
-            height={22}
-            width={boardW}
-          />
+          <div style={{ position: 'relative', height: 22, width: boardW }}>
+            <div style={{ position: 'absolute', left: directorAt[0] - 0.75, top: 0, bottom: 0, width: 1.5, background: LINE }} />
+            <Connectors from={directorAt[1]} to={chiefs} height={22} width={boardW} />
+          </div>
 
-          <div style={{ position: 'relative', width: boardW, height: 46 }}>
-            {DEPUTIES.map((d, i) => <Chief key={d.key} x={chiefs[i]} name={d.name} />)}
+          <div style={{ position: 'relative', width: boardW, height: 80 }}>
+            <div style={{ position: 'absolute', left: directorAt[0] - 0.75, top: 0, bottom: 0, width: 1.5, background: LINE }} />
+            {DEPUTIES.map((d, i) => <Chief key={d.key} x={chiefs[i]} name={d.name} people={showPeople} holder={holderOf(d.name)} />)}
           </div>
 
           {/* Заступники і рада → свої відділення */}
@@ -374,7 +406,7 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
                   <button key={d.id} onClick={() => toggle(n)} title={`Розгорнути: ${d.name}`} aria-label={`Розгорнути відділення ${d.name}`} aria-expanded={false}
                     style={{ width: COL_MIN, flex: `0 0 ${COL_MIN}px`, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, padding: '12px 0', cursor: 'pointer', color: 'inherit', background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderTop: `3px solid ${PAEI_COLOR[role]}`, borderRadius: 10 }}>
                     <span aria-hidden>▸</span>
-                    <span style={{ writingMode: 'vertical-rl', fontSize: 13, fontWeight: 700 }}>{`${n}. ${d.name}`}</span>
+                    <span style={{ writingMode: 'vertical-rl', fontSize: 14, fontWeight: 700 }}>{`${n}. ${d.name}`}</span>
                   </button>
                 );
               }
@@ -382,44 +414,42 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
                 <div key={d.id} style={{ width: COL_W, flex: `0 0 ${COL_W}px`, background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 10, borderTop: `3px solid ${PAEI_COLOR[role]}`, padding: 12, display: 'flex', flexDirection: 'column' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <Editable companyId={companyId} unitId={d.id} field="name" value={`${n}. ${d.name}`} bold />
-                    <span className={`paei-${role}`} style={{ fontSize: 10, padding: '1px 6px', borderRadius: 5 }}>{role}</span>
-                    <a href={`/company/${companyId}/instructions?div=${d.id}`} title={`Інструкції відділення «${d.name}»`} aria-label={`Інструкції відділення ${d.name}`} style={{ textDecoration: 'none', fontSize: 14, marginLeft: 'auto' }}>📄</a>
-                    <button title="Редагувати відділення" aria-label={`Редагувати відділення ${d.name}`} onClick={() => setEditId(d.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontSize: 13 }}>✏️</button>
+                    <span className={`paei-${role}`} style={{ fontSize: 12, padding: '1px 6px', borderRadius: 5 }}>{role}</span>
+                    <a href={`/company/${companyId}/instructions?div=${d.id}`} title={`Інструкції відділення «${d.name}»`} aria-label={`Інструкції відділення ${d.name}`} className="card-icon" style={{ marginLeft: 'auto' }}><Icon name="doc" size={16} /></a>
+                    <button title="Редагувати відділення" aria-label={`Редагувати відділення ${d.name}`} onClick={() => setEditId(d.id)} className="card-icon"><Icon name="edit" size={16} /></button>
                     <button title="Згорнути колонку" aria-label={`Згорнути відділення ${d.name}`} aria-expanded onClick={() => toggle(n)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '0 2px', fontSize: 14, color: 'hsl(var(--muted-foreground))' }}>◂</button>
                   </div>
-                  <HeadSelect companyId={companyId} unit={d} members={members} label="Керівник відділення" empty="Керівника поки немає" />
+                  <HeadName unit={d} members={members} />
                   {statOf(d.id) && <Sparkline stat={statOf(d.id)!} />}
 
                   {/* Відділи висять на спині відділення — видно, що вони його частина,
                       а не просто лежать поруч у тій самій картці. */}
                   <div style={{ position: 'relative', marginTop: depts.length ? 10 : 0 }}>
-                    {depts.length > 0 && (
-                      <div style={{ position: 'absolute', left: 7, top: -10, bottom: 20, width: 1.5, background: LINE }} />
-                    )}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                      {depts.map((dep) => {
+                      {depts.map((dep, di) => {
                         const dPosts = childrenOf(dep.id, 'POST');
                         const sections = childrenOf(dep.id, 'SECTION');
                         return (
-                          <div key={dep.id} style={{ display: 'flex', alignItems: 'flex-start' }}>
+                          <div key={dep.id} style={{ display: 'flex', alignItems: 'flex-start', position: 'relative' }}>
+                            <div style={{ position: 'absolute', left: 7, top: di ? -8 : -10, width: 1.5, background: LINE, ...(di === depts.length - 1 ? { height: (di ? 8 : 10) + 14 } : { bottom: 0 }) }} />
                             <div style={{ width: 16, height: 1.5, background: LINE, marginTop: 13, flex: '0 0 16px' }} />
                             <div {...dropProps(dep.id)} style={{ flex: 1, minWidth: 0, background: 'hsl(var(--background))', border: `1px solid ${dropTarget === dep.id ? 'hsl(var(--primary))' : 'hsl(var(--border))'}`, boxShadow: dropTarget === dep.id ? '0 0 0 1px hsl(var(--primary))' : 'none', borderRadius: 8, padding: 8 }}>
                               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
                                 <Editable companyId={companyId} unitId={dep.id} field="name" value={dep.name} bold />
-                                <button title="Редагувати відділ" aria-label={`Редагувати відділ ${dep.name}`} onClick={() => setEditId(dep.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontSize: 13, alignSelf: 'flex-start' }}>✏️</button>
+                                <button title="Редагувати відділ" aria-label={`Редагувати відділ ${dep.name}`} onClick={() => setEditId(dep.id)} className="card-icon"><Icon name="edit" size={16} /></button>
                               </div>
                               <Editable companyId={companyId} unitId={dep.id} field="ckp" value={dep.ckp ?? ''} prefix="ЦКП: " small />
-                              <HeadSelect companyId={companyId} unit={dep} members={members} />
+                              <HeadName unit={dep} members={members} />
                               {statOf(dep.id) && <Sparkline stat={statOf(dep.id)!} />}
 
                               {/* Секції — третій рівень. Своя спина, тонша: інакше
                                   на вузькій колонці рівні зливаються в одну кашу. */}
                               {sections.length > 0 && (
                                 <div style={{ position: 'relative', marginTop: 6 }}>
-                                  <div style={{ position: 'absolute', left: 5, top: -6, bottom: 14, width: 1, background: LINE }} />
                                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                                    {sections.map((sec) => (
-                                      <div key={sec.id} style={{ display: 'flex', alignItems: 'flex-start' }}>
+                                    {sections.map((sec, si) => (
+                                      <div key={sec.id} style={{ display: 'flex', alignItems: 'flex-start', position: 'relative' }}>
+                                        <div style={{ position: 'absolute', left: 5, top: -6, width: 1, background: LINE, ...(si === sections.length - 1 ? { height: 17 } : { bottom: 0 }) }} />
                                         <div style={{ width: 12, height: 1, background: LINE, marginTop: 10, flex: '0 0 12px' }} />
                                         <div {...dropProps(sec.id)} style={{ flex: 1, minWidth: 0, background: 'hsl(var(--card))', border: `1px solid ${dropTarget === sec.id ? 'hsl(var(--primary))' : 'hsl(var(--border))'}`, borderRadius: 6, padding: 6 }}>
                                           <Editable companyId={companyId} unitId={sec.id} field="name" value={sec.name} />
@@ -447,7 +477,7 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
                   </div>
 
                   <div {...dropProps(d.id)} style={{ marginTop: 10, borderRadius: 8, padding: dropTarget === d.id ? 6 : 0, border: dropTarget === d.id ? '1px solid hsl(var(--primary))' : '1px solid transparent' }}>
-                    {posts.length > 0 && <div style={{ fontSize: 10, color: 'hsl(var(--muted-foreground))', marginBottom: 4 }}>Посади:</div>}
+                    {posts.length > 0 && <div style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', marginBottom: 4 }}>Посади:</div>}
                     {posts.map((p) => <PostChip key={p.id} p={p} />)}
                     <AddPost parentId={d.id} />
                     <AddDept divisionId={d.id} />
@@ -474,7 +504,7 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
                     borderTop: `2px solid ${PAEI_COLOR[DIVISION_PAEI[n]]}`, borderRadius: 8, padding: '8px 10px',
                   }}
                 >
-                  <div style={{ fontSize: 10, color: 'hsl(var(--muted-foreground))', letterSpacing: '0.04em', marginBottom: 2 }}>
+                  <div style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', letterSpacing: '0.04em', marginBottom: 2 }}>
                     ЦКП ВІДДІЛЕННЯ
                   </div>
                   <Editable companyId={companyId} unitId={d.id} field="ckp" value={d.ckp ?? ''} />
@@ -490,8 +520,8 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
               borderRadius: 8, padding: '10px 14px', textAlign: 'center',
             }}
           >
-            <span style={{ fontSize: 11, color: 'hsl(var(--muted-foreground))', letterSpacing: '0.04em' }}>ЦКП КОМПАНІЇ: </span>
-            <span style={{ fontSize: 13.5, fontWeight: 600 }}>
+            <span style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', letterSpacing: '0.04em' }}>ЦКП КОМПАНІЇ: </span>
+            <span style={{ fontSize: 14, fontWeight: 600 }}>
               {companyCkp || <span style={{ color: 'hsl(var(--muted-foreground))', fontWeight: 400 }}>не заповнено — асистент запише його після знайомства</span>}
             </span>
           </div>
@@ -513,25 +543,14 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
   );
 }
 
-/** Керівник відділення чи відділу: вибирається зі списку працівників прямо на картці. */
-function HeadSelect({ companyId, unit, members, label = 'Відповідальний', empty = 'Відповідального поки немає' }: { companyId: string; unit: OrgUnit; members: Member[]; label?: string; empty?: string }) {
-  const [pending, start] = useTransition();
+/** Керівник відділення чи відділу: лише імʼя; змінюють олівцем. */
+function HeadName({ unit, members }: { unit: OrgUnit; members: Member[] }) {
   const head = members.find((m) => m.id === unit.headMemberId);
   return (
-    <label style={{ display: 'flex', alignItems: 'center', gap: 5, margin: '5px 0', fontSize: 11.5, color: 'hsl(var(--muted-foreground))' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '8px 0', fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>
       <PersonIcon agent={head?.isAgent} vacant={!head} />
-      <select
-        aria-label={`${label}: ${unit.name}`}
-        title={label}
-        value={unit.headMemberId ?? ''}
-        disabled={pending}
-        onChange={(e) => { const id = e.target.value || null; start(() => updateOrgUnit(companyId, unit.id, { headMemberId: id })); }}
-        style={{ flex: 1, minWidth: 0, background: 'transparent', color: 'inherit', border: '1px solid hsl(var(--border))', borderRadius: 6, padding: '3px 4px', fontSize: 11.5, cursor: 'pointer' }}
-      >
-        <option value="">{empty}</option>
-        {members.map((m) => <option key={m.id} value={m.id}>{`${m.firstName} ${m.lastName ?? ''}`.trim()}</option>)}
-      </select>
-    </label>
+      {head ? (head.sessionName ? `сесія «${head.sessionName}»` : `${head.firstName} ${head.lastName ?? ''}`.trim()) : 'відповідального поки немає'}
+    </div>
   );
 }
 
@@ -553,8 +572,8 @@ function UnitEditor({ companyId, unit, units, members, onClose }: { companyId: s
   const [error, setError] = useState('');
   const [pending, start] = useTransition();
   const parents = units.filter((u) => u.type === 'DIVISION' || (!isDept && (u.type === 'DEPARTMENT' || u.type === 'SECTION')));
-  const field = { width: '100%', boxSizing: 'border-box', background: 'hsl(var(--background))', color: 'inherit', border: '1px solid hsl(var(--border))', borderRadius: 8, padding: '8px 10px', fontSize: 13, marginTop: 4 } as const;
-  const label = { display: 'block', fontSize: 11.5, color: 'hsl(var(--muted-foreground))', marginTop: 10 } as const;
+  const field = { width: '100%', boxSizing: 'border-box', background: 'hsl(var(--background))', color: 'inherit', border: '1px solid hsl(var(--border))', borderRadius: 8, padding: '8px 10px', fontSize: 14, marginTop: 4 } as const;
+  const label = { display: 'block', fontSize: 12, color: 'hsl(var(--muted-foreground))', marginTop: 10 } as const;
 
   const save = () => start(async () => {
     try {
@@ -574,7 +593,7 @@ function UnitEditor({ companyId, unit, units, members, onClose }: { companyId: s
   return (
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
       <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(440px, 100%)', background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 12, padding: 18 }}>
-        <div style={{ fontSize: 15, fontWeight: 700 }}>{isDivision ? 'Редагувати відділення' : isDept ? 'Редагувати відділ' : 'Редагувати посаду'}</div>
+        <div style={{ fontSize: 14, fontWeight: 700 }}>{isDivision ? 'Редагувати відділення' : isDept ? 'Редагувати відділ' : 'Редагувати посаду'}</div>
         <label style={label}>Назва<input value={name} onChange={(e) => setName(e.target.value)} style={field} /></label>
         <label style={label}>ЦКП<textarea rows={3} value={ckp} onChange={(e) => setCkp(e.target.value)} style={field} /></label>
         {!isDivision && (
@@ -606,7 +625,7 @@ function UnitEditor({ companyId, unit, units, members, onClose }: { companyId: s
         {error && <div style={label}>{error}</div>}
         <div style={{ display: 'flex', gap: 8, marginTop: 14, justifyContent: 'flex-end' }}>
           <button onClick={onClose} style={{ ...field, width: 'auto', cursor: 'pointer' }}>Скасувати</button>
-          <button disabled={pending || !name.trim()} onClick={save} style={{ background: 'hsl(var(--primary))', color: '#fff', border: 'none', borderRadius: 8, padding: '8px 16px', fontSize: 13, cursor: 'pointer', marginTop: 4 }}>{pending ? 'Зберігаю…' : 'Зберегти'}</button>
+          <button disabled={pending || !name.trim()} onClick={save} style={{ background: 'hsl(var(--primary))', color: '#fff', border: 'none', borderRadius: 8, padding: '8px 16px', fontSize: 14, cursor: 'pointer', marginTop: 4 }}>{pending ? 'Зберігаю…' : 'Зберегти'}</button>
         </div>
       </div>
     </div>

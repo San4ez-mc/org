@@ -15,7 +15,7 @@ export default async function ProcessesPage({ params }: { params: { id: string }
     <div>
       <CompanyHeader company={company} />
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '4px 0 14px' }}>
-        <h2 style={{ fontSize: 16, fontWeight: 600 }}>Бізнес-процеси ({processes.length})</h2>
+        <h1 style={{ fontSize: 16, fontWeight: 600 }}>Бізнес-процеси ({processes.length})</h1>
         <AddProcessButton companyId={company.id} />
       </div>
 
@@ -39,14 +39,14 @@ export default async function ProcessesPage({ params }: { params: { id: string }
                 }}
               >
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontWeight: 600, fontSize: 14.5 }}>{pr.name}</div>
-                  <div style={{ fontSize: 12.5, ...muted, marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 640 }}>
+                  <div style={{ fontWeight: 600, fontSize: 14 }}>{pr.name}</div>
+                  <div style={{ fontSize: 12, ...muted, marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 640 }}>
                     {`Власник: ${owner}`}{pr.description ? `. ${pr.description}` : ''}
                   </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-                  {problems > 0 && <span style={{ fontSize: 11, color: '#e07a7a', border: '1px solid #e07a7a', borderRadius: 6, padding: '1px 6px' }}>⚠ {problems}</span>}
-                  {autos > 0 && <span style={{ fontSize: 11, color: '#6ea8fe', border: '1px solid #6ea8fe', borderRadius: 6, padding: '1px 6px' }}>🤖 {autos}</span>}
+                  {problems > 0 && <span style={{ fontSize: 12, color: 'hsl(var(--danger))', border: '1px solid hsl(var(--danger) / 0.5)', borderRadius: 6, padding: '1px 6px' }}>⚠ {problems}</span>}
+                  {autos > 0 && <span style={{ fontSize: 12, color: 'hsl(var(--link))', border: '1px solid hsl(var(--link) / 0.5)', borderRadius: 6, padding: '1px 6px' }}>🤖 {autos}</span>}
                   <span style={{ fontSize: 12, ...muted }}>{steps.length} кр.</span>
                   <span style={{ fontSize: 16, ...muted }}>›</span>
                 </div>

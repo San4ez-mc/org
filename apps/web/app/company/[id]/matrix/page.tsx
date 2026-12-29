@@ -13,8 +13,8 @@ export default async function MatrixPage({ params }: { params: { id: string } })
   return (
     <div>
       <CompanyHeader company={company} />
-      <h2 style={{ fontSize: 16, fontWeight: 600, margin: '4px 0 4px' }}>Матриця функцій</h2>
-      <p style={{ fontSize: 13, color: 'hsl(var(--muted-foreground))', margin: '0 0 14px' }}>Хто за що відповідає. Отримали завдання: знайдіть функцію і передайте його виконавцю.</p>
+      <h1 style={{ fontSize: 16, fontWeight: 600, margin: '4px 0 4px' }}>Матриця функцій</h1>
+      <p style={{ fontSize: 14, color: 'hsl(var(--muted-foreground))', margin: '0 0 14px' }}>Хто за що відповідає. Отримали завдання: знайдіть функцію і передайте його виконавцю.</p>
       {rows ? <FunctionMatrix companyId={company.id} rows={rows} posts={posts} /> : <p>Не вдалося завантажити матрицю.</p>}
     </div>
   );

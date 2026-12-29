@@ -15,7 +15,7 @@ export default function FunctionMatrix({ companyId, rows, posts }: { companyId: 
   const shown = rows
     .filter((r) => !division || r.division?.id === division)
     .filter((r) => !q || [r.name, r.post?.name, r.department?.name, ...r.executors.map((e) => `${e.name} ${e.sessionName ?? ''}`)].join(' ').toLowerCase().includes(q));
-  const field = { background: 'hsl(var(--card))', color: 'inherit', border: '1px solid hsl(var(--border))', borderRadius: 8, padding: '8px 10px', fontSize: 13 } as const;
+  const field = { background: 'hsl(var(--card))', color: 'inherit', border: '1px solid hsl(var(--border))', borderRadius: 8, padding: '8px 10px', fontSize: 14 } as const;
   const muted = { color: 'hsl(var(--muted-foreground))' } as const;
   const cell = { padding: '10px 12px', borderTop: '1px solid hsl(var(--border))', verticalAlign: 'top' } as const;
 
@@ -34,7 +34,7 @@ export default function FunctionMatrix({ companyId, rows, posts }: { companyId: 
       </div>
 
       <div style={{ overflowX: 'auto', border: '1px solid hsl(var(--border))', borderRadius: 'var(--radius)', background: 'hsl(var(--card))' }}>
-        <table style={{ width: '100%', minWidth: 860, borderCollapse: 'collapse', fontSize: 13 }}>
+        <table className="cards" style={{ width: '100%', minWidth: 860, borderCollapse: 'collapse', fontSize: 14 }}>
           <thead>
             <tr style={{ textAlign: 'left', ...muted }}>
               {['Функція', 'Відповідальна посада', 'Відділ і відділення', 'Виконавець і сесія', ''].map((h) => <th key={h} style={{ padding: '10px 12px', fontWeight: 600, fontSize: 12 }}>{h}</th>)}
@@ -46,22 +46,22 @@ export default function FunctionMatrix({ companyId, rows, posts }: { companyId: 
                 <td style={{ ...cell, fontWeight: 600 }}>
                   {r.name}
                   {(r.proposed || !r.executors.length) && (
-                    <span title={!r.post ? 'Немає відповідальної посади' : !r.executors.length ? 'На посаді нікого немає' : 'Розподіл запропонувала сесія, не підтверджено'} style={{ marginLeft: 8, fontWeight: 400, fontSize: 11, padding: '1px 7px', borderRadius: 999, border: '1px solid #d6b84f', color: '#d6b84f', whiteSpace: 'nowrap' }}>перевірити</span>
+                    <span title={!r.post ? 'Немає відповідальної посади' : !r.executors.length ? 'На посаді нікого немає' : 'Розподіл запропонувала сесія, не підтверджено'} style={{ marginLeft: 8, fontWeight: 400, fontSize: 12, padding: '1px 7px', borderRadius: 999, border: '1px solid hsl(var(--warning))', color: 'hsl(var(--warning))', whiteSpace: 'nowrap' }}>перевірити</span>
                   )}
                   {r.process && <a href={`/company/${companyId}/processes/${r.process.id}`} style={{ display: 'block', fontWeight: 400, fontSize: 12, color: 'inherit' }}>Процес: {r.process.name}</a>}
                 </td>
-                <td style={cell}>
+                <td style={cell} data-label="Відповідальна посада">
                   <select aria-label={`Відповідальна посада: ${r.name}`} disabled={pending} value={r.post?.id ?? ''} onChange={(e) => { const unitId = e.target.value || null; start(() => updateFunction(companyId, r.id, { unitId })); }} style={{ ...field, width: 250, padding: '5px 6px' }}>
                     <option value="">Відповідального поки немає</option>
                     {posts.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                   </select>
                   {r.post && <a href={`/company/${companyId}/instructions?post=${r.post.id}`} style={{ display: 'block', fontSize: 12, color: 'inherit', marginTop: 4 }}>Інструкції посади</a>}
                 </td>
-                <td style={cell}>
+                <td style={cell} data-label="Відділ і відділення">
                   {r.department?.name ?? '—'}
                   <div style={{ fontSize: 12, ...muted }}>{r.division ? `${r.division.boardNo}. ${r.division.name}` : ''}</div>
                 </td>
-                <td style={cell}>
+                <td style={cell} data-label="Виконавець і сесія">
                   {r.executors.length ? r.executors.map((e) => (
                     <div key={e.name} style={{ display: 'flex', gap: 6, alignItems: 'flex-start', marginBottom: 4 }}>
                       <PersonIcon agent={e.isAgent} />
@@ -77,7 +77,7 @@ export default function FunctionMatrix({ companyId, rows, posts }: { companyId: 
             ))}
           </tbody>
         </table>
-        {!shown.length && <p style={{ padding: 14, margin: 0, fontSize: 13, ...muted }}>{rows.length ? 'Нічого не знайдено.' : 'Функцій ще немає. Додайте першу.'}</p>}
+        {!shown.length && <p style={{ padding: 14, margin: 0, fontSize: 14, ...muted }}>{rows.length ? 'Нічого не знайдено.' : 'Функцій ще немає. Додайте першу.'}</p>}
       </div>
       {dialog && <Dialog spec={dialog} onClose={() => setDialog(null)} />}
     </div>

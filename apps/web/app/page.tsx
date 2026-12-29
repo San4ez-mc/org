@@ -32,7 +32,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: { 
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
         <div>
-          <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>Компанії</h1>
+          <h1 style={{ fontSize: 20, fontWeight: 700, marginBottom: 4 }}>Компанії</h1>
           <p style={{ color: 'hsl(var(--muted-foreground))', marginBottom: 20, fontSize: 14 }}>
             {companies.length} шт. Обери компанію, щоб працювати з її структурою, процесами та інструкціями.
           </p>

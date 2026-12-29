@@ -1,4 +1,5 @@
 'use client';
+import { askConfirm } from '@/components/confirm';
 import { useState, useTransition, useMemo } from 'react';
 import type { Member } from '@/lib/api';
 import { addMember, updateMember, deleteMember, assignPost, unassignPost, generateAccessToken } from '@/app/company/[id]/actions';
@@ -8,8 +9,8 @@ const PER = 20;
 
 const card = { background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 'var(--radius)' } as const;
 const muted = { color: 'hsl(var(--muted-foreground))' } as const;
-const input = { background: 'hsl(var(--background))', border: '1px solid hsl(var(--border))', borderRadius: 8, padding: '7px 10px', color: 'inherit', fontSize: 13 } as const;
-const btn = { background: 'hsl(var(--primary))', color: '#fff', border: 'none', borderRadius: 8, padding: '7px 14px', fontSize: 13, cursor: 'pointer' } as const;
+const input = { background: 'hsl(var(--background))', border: '1px solid hsl(var(--border))', borderRadius: 8, padding: '7px 10px', color: 'inherit', fontSize: 14 } as const;
+const btn = { background: 'hsl(var(--primary))', color: '#fff', border: 'none', borderRadius: 8, padding: '7px 14px', fontSize: 14, cursor: 'pointer' } as const;
 const ghost = { background: 'transparent', border: '1px solid hsl(var(--border))', color: 'hsl(var(--muted-foreground))', borderRadius: 8, padding: '4px 10px', fontSize: 12, cursor: 'pointer' } as const;
 
 export default function PeoplePanel({ companyId, members, posts }: { companyId: string; members: Member[]; posts: PostOpt[] }) {
@@ -69,7 +70,7 @@ export default function PeoplePanel({ companyId, members, posts }: { companyId: 
                   )}
                   <div>
                     <div style={{ fontWeight: 600, fontSize: 14 }}>{m.firstName} {m.lastName ?? ''}</div>
-                    <div style={{ fontSize: 11.5, ...muted, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                    <div style={{ fontSize: 12, ...muted, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                       {m.telegramUsername && <span>@{m.telegramUsername}</span>}
                       {m.telegramUserId && <span>tg id: {m.telegramUserId}</span>}
                       {m.email && <span>{m.email}</span>}
@@ -80,14 +81,14 @@ export default function PeoplePanel({ companyId, members, posts }: { companyId: 
                 <div style={{ display: 'flex', gap: 6 }}>
                   <button style={ghost} title="Особисте посилання входу для працівника" onClick={() => makeLink(m.id)}>🔗 Вхід</button>
                   <button style={ghost} onClick={() => setEditId(isEdit ? null : m.id)}>{isEdit ? 'Закрити' : 'Редагувати'}</button>
-                  <button style={ghost} onClick={() => { if (confirm('Видалити працівника?')) start(() => deleteMember(companyId, m.id)); }}>Видалити</button>
+                  <button style={ghost} onClick={async () => { if (await askConfirm('Видалити працівника?')) start(() => deleteMember(companyId, m.id)); }}>Видалити</button>
                 </div>
               </div>
 
               {links[m.id] && (
                 <div style={{ marginTop: 8, padding: '7px 10px', background: 'hsl(var(--background))', borderRadius: 8, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: 11.5, ...muted }}>Посилання для входу:</span>
-                  <code style={{ fontSize: 11.5, wordBreak: 'break-all' }}>{typeof location !== 'undefined' ? `${location.origin}/me/${links[m.id]}` : `/me/${links[m.id]}`}</code>
+                  <span style={{ fontSize: 12, ...muted }}>Посилання для входу:</span>
+                  <code style={{ fontSize: 12, wordBreak: 'break-all' }}>{typeof location !== 'undefined' ? `${location.origin}/me/${links[m.id]}` : `/me/${links[m.id]}`}</code>
                   <button style={ghost} onClick={() => makeLink(m.id)}>{copied === m.id ? '✓ скопійовано' : 'копіювати'}</button>
                 </div>
               )}
@@ -98,7 +99,7 @@ export default function PeoplePanel({ companyId, members, posts }: { companyId: 
                 {m.posts.map((p) => (
                   <span key={p.postUnitId} style={{ fontSize: 12, background: 'hsl(var(--muted))', borderRadius: 6, padding: '3px 8px', display: 'flex', gap: 6, alignItems: 'center' }}>
                     {p.postUnit.name}
-                    <button onClick={() => start(() => unassignPost(companyId, m.id, p.postUnitId))} style={{ background: 'none', border: 'none', color: 'hsl(var(--muted-foreground))', cursor: 'pointer', padding: 0, fontSize: 13 }}>×</button>
+                    <button onClick={() => start(() => unassignPost(companyId, m.id, p.postUnitId))} style={{ background: 'none', border: 'none', color: 'hsl(var(--muted-foreground))', cursor: 'pointer', padding: 0, fontSize: 14 }}>×</button>
                   </span>
                 ))}
                 {free.length > 0 && (
@@ -117,7 +118,7 @@ export default function PeoplePanel({ companyId, members, posts }: { companyId: 
       {pageCount > 1 && (
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', marginTop: 16 }}>
           <button style={ghost} disabled={cur === 0} onClick={() => setPage(cur - 1)}>←</button>
-          <span style={{ fontSize: 13, ...muted }}>{cur + 1} / {pageCount}</span>
+          <span style={{ fontSize: 14, ...muted }}>{cur + 1} / {pageCount}</span>
           <button style={ghost} disabled={cur >= pageCount - 1} onClick={() => setPage(cur + 1)}>→</button>
         </div>
       )}

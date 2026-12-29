@@ -9,7 +9,7 @@ const card: React.CSSProperties = {
 const btn: React.CSSProperties = {
   background: 'hsl(var(--foreground) / 0.10)', color: 'hsl(var(--foreground))',
   border: '1px solid hsl(var(--border))', borderRadius: 9, padding: '10px 18px',
-  fontSize: 13.5, fontWeight: 600, cursor: 'pointer',
+  fontSize: 14, fontWeight: 600, cursor: 'pointer',
 };
 
 const PHASE: Record<string, string> = {
@@ -74,14 +74,14 @@ export default function DriveIndexPanel({ companyId, indexedAt, indexedCount }: 
 
   return (
     <div style={card}>
-      <div style={{ fontWeight: 600, fontSize: 15, marginBottom: 4 }}>🚀 Індексація у вектор-базу</div>
-      <p style={{ fontSize: 12.5, color: 'hsl(var(--muted-foreground))', margin: '0 0 12px', lineHeight: 1.5 }}>
+      <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 4 }}>🚀 Індексація у вектор-базу</div>
+      <p style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', margin: '0 0 12px', lineHeight: 1.5 }}>
         Записує всі <b>невиключені</b> файли робочої папки у вектор-базу для семантичного пошуку.
         Виключені 🚫 теки/файли пропускаються. Працює у фоні — можна закрити сторінку.
       </p>
 
       {lastIndexedAt && !running && st?.phase !== 'done' && (
-        <p style={{ fontSize: 12.5, color: 'hsl(142 40% 65%)', margin: '0 0 12px' }}>
+        <p style={{ fontSize: 12, color: 'hsl(142 40% 65%)', margin: '0 0 12px' }}>
           ✅ Остання індексація: {fmtDate(lastIndexedAt)} · файлів у вектор-базі: <b>{lastCount}</b>
         </p>
       )}
@@ -94,7 +94,7 @@ export default function DriveIndexPanel({ companyId, indexedAt, indexedCount }: 
 
       {running && (
         <div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, color: 'hsl(var(--muted-foreground))', marginBottom: 6 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'hsl(var(--muted-foreground))', marginBottom: 6 }}>
             <span>{PHASE[st?.phase ?? 'reading']}</span>
             <span>{total > 0 ? `${processed} / ${total}` : ''} {st?.etaSeconds != null ? `· ${fmtEta(st.etaSeconds)}` : ''}</span>
           </div>
@@ -113,14 +113,14 @@ export default function DriveIndexPanel({ companyId, indexedAt, indexedCount }: 
       )}
 
       {!running && st?.phase === 'done' && (
-        <p style={{ fontSize: 13, color: 'hsl(142 45% 65%)', marginTop: 12 }}>
+        <p style={{ fontSize: 14, color: 'hsl(142 45% 65%)', marginTop: 12 }}>
           ✅ Готово! Оброблено {st.processed} файлів, у вектор-базу записано <b>{st.indexed}</b> чанків.
         </p>
       )}
       {!running && st?.phase === 'error' && (
-        <p style={{ fontSize: 13, color: 'hsl(0 70% 62%)', marginTop: 12 }}>❌ Помилка: {st.error}</p>
+        <p style={{ fontSize: 14, color: 'hsl(0 70% 62%)', marginTop: 12 }}>❌ Помилка: {st.error}</p>
       )}
-      {err && <p style={{ fontSize: 12.5, color: 'hsl(0 70% 62%)', marginTop: 10 }}>{err}</p>}
+      {err && <p style={{ fontSize: 12, color: 'hsl(0 70% 62%)', marginTop: 10 }}>{err}</p>}
     </div>
   );
 }

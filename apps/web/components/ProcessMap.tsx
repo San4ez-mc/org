@@ -12,7 +12,7 @@ export default function ProcessMap({ companyId, processId, processPins, instruct
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: 20 }}>
       <div style={{ ...node, borderStyle: 'dashed', marginBottom: 14 }}>
-        <div style={{ fontSize: 12.5, fontWeight: 600 }}>Інструкції всього процесу</div>
+        <div style={{ fontSize: 12, fontWeight: 600 }}>Інструкції всього процесу</div>
         <InstructionPins companyId={companyId} processId={processId} step={null} ids={processPins} all={instructions} />
       </div>
       {cap('Початок')}
@@ -22,9 +22,9 @@ export default function ProcessMap({ companyId, processId, processPins, instruct
         return (
           <div key={i} style={{ display: 'contents' }}>
             {arrow}
-            <div style={{ ...node, borderLeft: `3px solid ${who.length ? '#6bbf72' : '#d6b84f'}` }}>
+            <div style={{ ...node, borderLeft: `3px solid ${who.length ? 'hsl(var(--success))' : 'hsl(var(--warning))'}` }}>
               <div style={{ fontSize: 14, fontWeight: 600 }}>{i + 1}. {s.action}</div>
-              {s.result && <div style={{ fontSize: 12.5, color: 'hsl(var(--muted-foreground))', marginTop: 3 }}>Результат: {s.result}</div>}
+              {s.result && <div style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', marginTop: 3 }}>Результат: {s.result}</div>}
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 7, fontSize: 12 }}>
                 {post ? <a href={`/company/${companyId}/instructions?post=${post.id}`} style={{ color: 'inherit', fontWeight: 600 }}>{post.name}</a> : <span>{s.postTitle || 'посаду не вказано'}</span>}
                 {who.length ? who.map((m) => (

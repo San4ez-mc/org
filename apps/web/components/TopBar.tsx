@@ -1,6 +1,8 @@
 'use client';
 import { usePathname, useRouter } from 'next/navigation';
 import { logout } from '@/app/auth-actions';
+import ThemeToggle from '@/components/ThemeToggle';
+import Icon from '@/components/Icon';
 import type { Company } from '@/lib/api';
 
 export default function TopBar({
@@ -24,9 +26,10 @@ export default function TopBar({
         background: 'hsl(var(--card))',
       }}
     >
-      <span style={{ fontWeight: 700, fontSize: 14 }}>🧬 Жива Орг.Платформа</span>
+      <span className="app-name" style={{ fontWeight: 600, fontSize: 14 }}>Жива Орг.Платформа</span>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <ThemeToggle />
         <select
           value={companyId ?? ''}
           onChange={(e) => {
@@ -37,7 +40,7 @@ export default function TopBar({
           style={{
             background: 'hsl(var(--background))', color: 'inherit',
             border: '1px solid hsl(var(--border))', borderRadius: 8,
-            padding: '5px 10px', fontSize: 12.5, maxWidth: 240,
+            padding: '5px 10px', fontSize: 12, maxWidth: 240,
           }}
         >
           <option value="">— усі компанії —</option>
@@ -50,9 +53,10 @@ export default function TopBar({
             сесію, — а саме так і виглядала плутанина з профілями. */}
         {user && (
           <span
+            className="user-name"
             title={user.email || undefined}
             style={{
-              fontSize: 12.5, color: 'hsl(var(--muted-foreground))',
+              fontSize: 12, color: 'hsl(var(--muted-foreground))',
               maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
             }}
           >
@@ -64,13 +68,14 @@ export default function TopBar({
           <button
             type="submit"
             title="Вийти"
+            aria-label="Вийти"
             style={{
               background: 'transparent', color: 'hsl(var(--muted-foreground))',
               border: '1px solid hsl(var(--border))', borderRadius: 8,
-              padding: '5px 12px', fontSize: 12.5, cursor: 'pointer',
+              padding: '5px 12px', fontSize: 12, cursor: 'pointer',
             }}
           >
-            Вийти ↩
+            <Icon name="logout" />
           </button>
         </form>
       </div>

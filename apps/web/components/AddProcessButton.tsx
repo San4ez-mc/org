@@ -9,7 +9,7 @@ export default function AddProcessButton({ companyId }: { companyId: string }) {
 
   if (!adding) {
     return (
-      <button onClick={() => setAdding(true)} style={{ background: 'hsl(var(--primary))', color: '#fff', border: 'none', borderRadius: 8, padding: '7px 14px', fontSize: 13, cursor: 'pointer' }}>
+      <button onClick={() => setAdding(true)} style={{ background: 'hsl(var(--primary))', color: '#fff', border: 'none', borderRadius: 8, padding: '7px 14px', fontSize: 14, cursor: 'pointer' }}>
         + Додати процес
       </button>
     );
@@ -22,9 +22,9 @@ export default function AddProcessButton({ companyId }: { companyId: string }) {
         placeholder="Назва процесу"
         onChange={(e) => setName(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter' && name.trim()) { start(() => addProcess(companyId, name.trim())); setName(''); setAdding(false); } if (e.key === 'Escape') setAdding(false); }}
-        style={{ background: 'hsl(var(--background))', border: '1px solid hsl(var(--primary))', borderRadius: 8, padding: '7px 10px', color: 'inherit', fontSize: 13 }}
+        style={{ background: 'hsl(var(--background))', border: '1px solid hsl(var(--primary))', borderRadius: 8, padding: '7px 10px', color: 'inherit', fontSize: 14 }}
       />
-      <button disabled={pending} onClick={() => { if (name.trim()) { start(() => addProcess(companyId, name.trim())); setName(''); setAdding(false); } }} style={{ background: 'hsl(var(--primary))', color: '#fff', border: 'none', borderRadius: 8, padding: '7px 12px', fontSize: 13, cursor: 'pointer' }}>{pending ? '…' : 'ОК'}</button>
+      <button disabled={pending} onClick={() => { if (name.trim()) { start(() => addProcess(companyId, name.trim())); setName(''); setAdding(false); } }} style={{ background: 'hsl(var(--primary))', color: '#fff', border: 'none', borderRadius: 8, padding: '7px 12px', fontSize: 14, cursor: 'pointer' }}>{pending ? '…' : 'ОК'}</button>
     </span>
   );
 }

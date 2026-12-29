@@ -6,14 +6,14 @@ const card: React.CSSProperties = {
   background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))',
   borderRadius: 'var(--radius)', padding: 16, margin: '16px 0',
 };
-const muted: React.CSSProperties = { color: 'hsl(var(--muted-foreground))', fontSize: 12.5 };
+const muted: React.CSSProperties = { color: 'hsl(var(--muted-foreground))', fontSize: 12 };
 const input: React.CSSProperties = {
   flex: 1, minWidth: 0, padding: '9px 12px', borderRadius: 9, border: '1px solid hsl(var(--border))',
-  background: 'hsl(var(--background))', color: 'inherit', fontSize: 13.5,
+  background: 'hsl(var(--background))', color: 'inherit', fontSize: 14,
 };
 const btn: React.CSSProperties = {
   background: 'hsl(var(--foreground) / 0.10)', color: 'hsl(var(--foreground))',
-  border: '1px solid hsl(var(--border))', borderRadius: 9, padding: '9px 18px', fontSize: 13.5, fontWeight: 600, cursor: 'pointer', flexShrink: 0,
+  border: '1px solid hsl(var(--border))', borderRadius: 9, padding: '9px 18px', fontSize: 14, fontWeight: 600, cursor: 'pointer', flexShrink: 0,
 };
 
 export default function DriveSearchPanel({ companyId }: { companyId: string }) {
@@ -35,7 +35,7 @@ export default function DriveSearchPanel({ companyId }: { companyId: string }) {
 
   return (
     <div style={card}>
-      <div style={{ fontWeight: 600, fontSize: 15, marginBottom: 4 }}>🔎 Пошук по базі знань</div>
+      <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 4 }}>🔎 Пошук по базі знань</div>
       <p style={{ ...muted, margin: '0 0 12px', lineHeight: 1.5 }}>
         Папку проіндексовано — питай природною мовою. Відповідь генерує ШІ (Vertex, EU) на основі <b>твоїх файлів</b>, знизу — джерела.
       </p>
@@ -51,14 +51,14 @@ export default function DriveSearchPanel({ companyId }: { companyId: string }) {
             <p style={muted}>⏳ Шукаю по базі й генерую відповідь…</p>
           ) : (
             <>
-              <div style={{ whiteSpace: 'pre-wrap', fontSize: 13.5, lineHeight: 1.6, background: 'hsl(var(--background))', border: '1px solid hsl(var(--border))', borderRadius: 10, padding: 12 }}>{answer}</div>
+              <div style={{ whiteSpace: 'pre-wrap', fontSize: 14, lineHeight: 1.6, background: 'hsl(var(--background))', border: '1px solid hsl(var(--border))', borderRadius: 10, padding: 12 }}>{answer}</div>
               {sources.length > 0 && (
                 <div style={{ marginTop: 10 }}>
                   <div style={{ ...muted, marginBottom: 4 }}>Джерела ({sources.length}):</div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                     {sources.map((s, i) => (
                       <a key={i} href={s.driveFileId ? `https://drive.google.com/file/d/${s.driveFileId}/view` : '#'} target="_blank"
-                        style={{ fontSize: 12.5, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 6, color: 'hsl(210 15% 72%)' }}>
+                        style={{ fontSize: 12, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 6, color: 'hsl(210 15% 72%)' }}>
                         <span style={muted}>📄</span>
                         <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.source || '—'}</span>
                         {s.score != null && <span style={muted}>· {Math.round((s.score || 0) * 100)}%</span>}

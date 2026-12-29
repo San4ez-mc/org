@@ -3,8 +3,8 @@ import { useEffect, useState, useTransition } from 'react';
 import type { OrgUnit } from '@/lib/api';
 import { getPostInstructions, savePostInstruction, updateOrgUnit, type PostInstruction } from '@/app/company/[id]/actions';
 
-const field = { width: '100%', boxSizing: 'border-box', background: 'hsl(var(--background))', color: 'inherit', border: '1px solid hsl(var(--border))', borderRadius: 8, padding: '8px 10px', fontSize: 13 } as const;
-const label = { fontSize: 11.5, color: 'hsl(var(--muted-foreground))', margin: '10px 0 4px' } as const;
+const field = { width: '100%', boxSizing: 'border-box', background: 'hsl(var(--background))', color: 'inherit', border: '1px solid hsl(var(--border))', borderRadius: 8, padding: '8px 10px', fontSize: 14 } as const;
+const label = { fontSize: 12, color: 'hsl(var(--muted-foreground))', margin: '10px 0 4px' } as const;
 
 type Draft = { id: string | null; title: string; body: string; status: 'DRAFT' | 'ACTIVE'; access: string[]; source: string | null; onDrive: boolean };
 
@@ -48,8 +48,8 @@ export default function PostPanel({ companyId, post, posts, people, onClose }: {
       <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(620px, 100%)', height: '100%', overflowY: 'auto', background: 'hsl(var(--card))', borderLeft: '1px solid hsl(var(--border))', padding: 18, boxSizing: 'border-box' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
           <div>
-            <div style={{ fontSize: 17, fontWeight: 700 }}>{post.name}</div>
-            <div style={{ fontSize: 12.5, color: 'hsl(var(--muted-foreground))' }}>{people.length ? people.join(', ') : 'вакансія'}</div>
+            <div style={{ fontSize: 16, fontWeight: 700 }}>{post.name}</div>
+            <div style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>{people.length ? people.join(', ') : 'вакансія'}</div>
           </div>
           <button onClick={onClose} title="Закрити" style={{ background: 'none', border: 'none', color: 'inherit', fontSize: 20, cursor: 'pointer' }}>×</button>
         </div>
@@ -68,7 +68,7 @@ export default function PostPanel({ companyId, post, posts, people, onClose }: {
                 Де зберігається: <b>{d.onDrive ? 'Google Drive' : 'в системі'}</b>
                 {d.source && <> · Джерело: {d.source}</>}
               </div>
-              <details style={{ fontSize: 12.5 }}>
+              <details style={{ fontSize: 12 }}>
                 <summary style={{ cursor: 'pointer' }}>
                   Доступна посадам: {posts.filter((p) => d.access.includes(p.id)).map((p) => p.name).join(', ') || '—'}
                 </summary>
@@ -87,7 +87,7 @@ export default function PostPanel({ companyId, post, posts, people, onClose }: {
                   <option value="DRAFT">Чернетка</option>
                   <option value="ACTIVE">Діюча</option>
                 </select>
-                <button disabled={pending} onClick={() => save(idx)} style={{ background: 'hsl(var(--primary))', color: '#fff', border: 'none', borderRadius: 8, padding: '8px 16px', fontSize: 13, cursor: 'pointer' }}>
+                <button disabled={pending} onClick={() => save(idx)} style={{ background: 'hsl(var(--primary))', color: '#fff', border: 'none', borderRadius: 8, padding: '8px 16px', fontSize: 14, cursor: 'pointer' }}>
                   {pending ? 'Зберігаю…' : 'Зберегти'}
                 </button>
               </div>

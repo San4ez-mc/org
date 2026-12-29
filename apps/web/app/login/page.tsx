@@ -39,17 +39,17 @@ export default function LoginPage({ searchParams }: { searchParams: { e?: string
           boxShadow: '0 24px 70px hsl(222 60% 2% / 0.6), inset 0 1px 0 hsl(0 0% 100% / 0.06)',
         }}
       >
-        <div style={{ fontSize: 22, fontWeight: 800, marginBottom: 6, letterSpacing: '-0.02em' }}>
+        <div style={{ fontSize: 20, fontWeight: 800, marginBottom: 6, letterSpacing: '-0.02em' }}>
           🧬 Жива Орг.Платформа
         </div>
-        <div style={{ fontSize: 13.5, color: 'hsl(215 20% 70%)', marginBottom: 22, lineHeight: 1.5 }}>
+        <div style={{ fontSize: 14, color: 'hsl(215 20% 70%)', marginBottom: 22, lineHeight: 1.5 }}>
           Структура · процеси · посадові інструкції — жива модель твого бізнесу.
         </div>
         {searchParams.e === 'sso' && (
-          <div style={{ fontSize: 12, color: '#f0a0a0', marginBottom: 14 }}>Не вдалося увійти через FINEKO. Спробуйте ще раз.</div>
+          <div style={{ fontSize: 12, color: 'hsl(var(--danger))', marginBottom: 14 }}>Не вдалося увійти через FINEKO. Спробуйте ще раз.</div>
         )}
         {searchParams.e === 'noaccess' && (
-          <div style={{ fontSize: 12, color: '#f0a0a0', marginBottom: 14, lineHeight: 1.5 }}>
+          <div style={{ fontSize: 12, color: 'hsl(var(--danger))', marginBottom: 14, lineHeight: 1.5 }}>
             Вхід виконано, але вам ще не відкрито жодної компанії. Зверніться до адміністратора.
             {who && (
               <div style={{ marginTop: 8, color: 'hsl(215 20% 70%)' }}>
@@ -65,7 +65,7 @@ export default function LoginPage({ searchParams }: { searchParams: { e?: string
           style={{
             display: 'block', width: '100%', textAlign: 'center', boxSizing: 'border-box',
             background: 'linear-gradient(135deg, hsl(0 72% 55%), hsl(350 75% 48%))',
-            color: '#fff', border: 'none', borderRadius: 11, padding: '13px', fontSize: 14.5, fontWeight: 600,
+            color: '#fff', border: 'none', borderRadius: 11, padding: '13px', fontSize: 14, fontWeight: 600,
             textDecoration: 'none', boxShadow: '0 8px 24px hsl(0 72% 45% / 0.35)',
           }}
         >

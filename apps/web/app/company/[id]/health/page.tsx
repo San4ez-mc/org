@@ -18,11 +18,11 @@ export default async function HealthPage({ params }: { params: { id: string } })
     background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))',
     borderRadius: 'var(--radius)', padding: '14px 16px',
   } as const;
-  const bigNum = { fontSize: 30, fontWeight: 700, lineHeight: 1.1 } as const;
-  const label = { fontSize: 12.5, color: 'hsl(var(--muted-foreground))', marginTop: 4 } as const;
+  const bigNum = { fontSize: 28, fontWeight: 700, lineHeight: 1.1 } as const;
+  const label = { fontSize: 12, color: 'hsl(var(--muted-foreground))', marginTop: 4 } as const;
 
   // Погано, якщо є прогалини; для % процесів — навпаки, більше краще.
-  const warnColor = (bad: boolean) => (bad ? '#e0a34e' : '#6bbf72');
+  const warnColor = (bad: boolean) => (bad ? 'hsl(var(--warning))' : 'hsl(var(--success))');
 
   const metrics: { value: string; caption: string; bad: boolean }[] = [
     { value: String(health.postsWithoutCkpCount), caption: `посад без ЦКП (з ${health.postsTotal})`, bad: health.postsWithoutCkpCount > 0 },
@@ -37,11 +37,11 @@ export default async function HealthPage({ params }: { params: { id: string } })
     <div style={card}>
       <h3 style={{ fontSize: 14, fontWeight: 600, margin: '0 0 10px' }}>{title}</h3>
       {refs.length === 0 ? (
-        <p style={{ fontSize: 13, color: '#6bbf72' }}>{emptyText}</p>
+        <p style={{ fontSize: 14, color: 'hsl(var(--success))' }}>{emptyText}</p>
       ) : (
         <ul style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>
           {refs.map((r) => (
-            <li key={r.id} style={{ fontSize: 13 }}>
+            <li key={r.id} style={{ fontSize: 14 }}>
               <a href={href} style={{ color: 'hsl(var(--foreground))', textDecoration: 'none' }}>{r.name || '—'}</a>
             </li>
           ))}
@@ -53,8 +53,8 @@ export default async function HealthPage({ params }: { params: { id: string } })
   return (
     <div>
       <CompanyHeader company={company} />
-      <h2 style={{ fontSize: 16, fontWeight: 600, margin: '4px 0 4px' }}>Діагностика «як є»</h2>
-      <p style={{ fontSize: 12.5, color: 'hsl(var(--muted-foreground))', marginBottom: 16 }}>
+      <h1 style={{ fontSize: 16, fontWeight: 600, margin: '4px 0 4px' }}>Діагностика «як є»</h1>
+      <p style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', marginBottom: 16 }}>
         Швидкий зріз здоровʼя оргструктури: де немає ЦКП, наскільки описані процеси, які посади вакантні та хто без посади.
       </p>
 

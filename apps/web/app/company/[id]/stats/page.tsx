@@ -25,10 +25,10 @@ export default async function StatsPage({ params }: { params: { id: string } }) 
     <div>
       <CompanyHeader company={company} />
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '4px 0 6px', gap: 10, flexWrap: 'wrap' }}>
-        <h2 style={{ fontSize: 16, fontWeight: 600 }}>Статистики по ЦКП ({statistics.length})</h2>
+        <h1 style={{ fontSize: 16, fontWeight: 600 }}>Статистики по ЦКП ({statistics.length})</h1>
         <AddStatistic companyId={company.id} units={units} />
       </div>
-      <p style={{ fontSize: 12.5, color: 'hsl(var(--muted-foreground))', margin: '0 0 14px' }}>
+      <p style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', margin: '0 0 14px' }}>
         Вимірюваний показник результату (ЦКП) кожної одиниці. Керуй по тренду: зростає ✓ чи падає — а не по відчуттях.
       </p>
 

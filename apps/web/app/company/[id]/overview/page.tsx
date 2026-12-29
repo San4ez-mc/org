@@ -29,8 +29,8 @@ export default async function CompanyOverview({ params }: { params: { id: string
     <div>
       <CompanyHeader company={company} />
       <div style={{ maxWidth: 760, margin: '0 auto', width: '100%' }}>
-        <h2 style={{ fontSize: 19, fontWeight: 700, margin: '4px 0 4px' }}>План заведення компанії</h2>
-        <p style={{ color: 'hsl(var(--muted-foreground))', fontSize: 13.5, margin: '0 0 10px' }}>
+        <h1 style={{ fontSize: 20, fontWeight: 700, margin: '4px 0 4px' }}>План заведення компанії</h1>
+        <p style={{ color: 'hsl(var(--muted-foreground))', fontSize: 14, margin: '0 0 10px' }}>
           Пройди кроки по черзі — орг-структура, папки, процеси та інструкції зʼявляться в системі.
         </p>
 
@@ -39,7 +39,7 @@ export default async function CompanyOverview({ params }: { params: { id: string
           <div style={{ flex: 1, height: 6, borderRadius: 999, background: 'hsl(var(--muted))', overflow: 'hidden' }}>
             <div style={{ width: `${(doneCount / steps.length) * 100}%`, height: '100%', background: 'hsl(142 45% 42%)', borderRadius: 999, transition: 'width .3s' }} />
           </div>
-          <span style={{ fontSize: 12.5, color: 'hsl(var(--muted-foreground))', whiteSpace: 'nowrap' }}>{doneCount} / {steps.length}</span>
+          <span style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', whiteSpace: 'nowrap' }}>{doneCount} / {steps.length}</span>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -60,14 +60,14 @@ export default async function CompanyOverview({ params }: { params: { id: string
                 }}>{state === 'done' ? '✓' : state === 'locked' ? '🔒' : s.n}</div>
 
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontWeight: 600, fontSize: 15, lineHeight: 1.3 }}>{s.title}</div>
-                  <div style={{ fontSize: 12.5, color: 'hsl(var(--muted-foreground))', marginTop: 4, lineHeight: 1.5 }}>{s.desc}</div>
+                  <div style={{ fontWeight: 600, fontSize: 14, lineHeight: 1.3 }}>{s.title}</div>
+                  <div style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', marginTop: 4, lineHeight: 1.5 }}>{s.desc}</div>
                 </div>
 
                 {state !== 'locked' && (
                   <a href={s.href} style={{
                     flexShrink: 0, textAlign: 'center', minWidth: 128, boxSizing: 'border-box',
-                    textDecoration: 'none', fontSize: 13, fontWeight: 600, letterSpacing: 0.1,
+                    textDecoration: 'none', fontSize: 14, fontWeight: 600, letterSpacing: 0.1,
                     padding: '9px 16px', borderRadius: 9,
                     background: state === 'done' ? 'transparent' : 'hsl(var(--foreground) / 0.10)',
                     color: state === 'done' ? 'hsl(var(--muted-foreground))' : 'hsl(var(--foreground))',

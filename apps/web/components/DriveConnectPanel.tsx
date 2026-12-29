@@ -11,7 +11,7 @@ const card: React.CSSProperties = {
 };
 const btn: React.CSSProperties = {
   background: 'hsl(var(--foreground) / 0.10)', color: 'hsl(var(--foreground))',
-  border: '1px solid hsl(var(--border))', borderRadius: 9, padding: '9px 16px', fontSize: 13, fontWeight: 600, cursor: 'pointer',
+  border: '1px solid hsl(var(--border))', borderRadius: 9, padding: '9px 16px', fontSize: 14, fontWeight: 600, cursor: 'pointer',
 };
 const secBtn: React.CSSProperties = { ...btn, background: 'transparent', color: 'hsl(var(--muted-foreground))' };
 
@@ -63,8 +63,8 @@ export default function DriveConnectPanel({ companyId, driveRootFolderId, connec
 
   return (
     <div style={card}>
-      <div style={{ fontWeight: 600, fontSize: 15, marginBottom: 4 }}>📂 Google Drive: структура папок компанії</div>
-      <p style={{ fontSize: 12.5, color: 'hsl(var(--muted-foreground))', margin: '0 0 12px' }}>
+      <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 4 }}>📂 Google Drive: структура папок компанії</div>
+      <p style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', margin: '0 0 12px' }}>
         Підключи кореневу папку компанії на Диску — система зіставить теки з орг-структурою й (за бажанням) проіндексує всі файли у вектор-базу для семантичного пошуку.
       </p>
 
@@ -87,15 +87,15 @@ export default function DriveConnectPanel({ companyId, driveRootFolderId, connec
         </>
       ) : (
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <a href={`https://drive.google.com/drive/folders/${connected}`} target="_blank" style={{ fontSize: 13, color: 'hsl(var(--primary))' }}>
+          <a href={`https://drive.google.com/drive/folders/${connected}`} target="_blank" style={{ fontSize: 14, color: 'hsl(var(--primary))' }}>
             ✅ Підключено: {connected.slice(0, 12)}…
           </a>
           {impersonateUser && (
-            <span style={{ fontSize: 12.5, color: 'hsl(var(--muted-foreground))' }}>
+            <span style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>
               працюємо від імені <b>{impersonateUser}</b>
             </span>
           )}
-          <label style={{ fontSize: 12.5, display: 'flex', alignItems: 'center', gap: 5, color: 'hsl(var(--muted-foreground))' }}>
+          <label style={{ fontSize: 12, display: 'flex', alignItems: 'center', gap: 5, color: 'hsl(var(--muted-foreground))' }}>
             <input type="checkbox" checked={index} onChange={(e) => setIndex(e.target.checked)} /> індексувати файли у вектор-базу
           </label>
           <button style={btn} onClick={doAnalyze} disabled={pending}>
@@ -106,7 +106,7 @@ export default function DriveConnectPanel({ companyId, driveRootFolderId, connec
         </div>
       )}
 
-      {err && <p style={{ color: 'hsl(var(--destructive, 0 70% 55%))', fontSize: 12.5, marginTop: 10 }}>{err}</p>}
+      {err && <p style={{ color: 'hsl(var(--destructive, 0 70% 55%))', fontSize: 12, marginTop: 10 }}>{err}</p>}
 
       {report && (
         <div style={{ marginTop: 16 }}>
@@ -119,11 +119,11 @@ export default function DriveConnectPanel({ companyId, driveRootFolderId, connec
             <Chip label="🔎 у вектор-базі" value={report.summary.indexedFiles} tone={report.summary.indexedFiles ? 'ok' : 'muted'} />
           </div>
           {report.structureNote === 'no-org-structure' && report.structureHint && (
-            <div style={{ margin: '0 0 12px', padding: '10px 12px', borderRadius: 10, background: 'hsl(38 60% 15%)', border: '1px solid hsl(38 60% 30%)', color: 'hsl(38 90% 82%)', fontSize: 12.5, lineHeight: 1.5 }}>
+            <div style={{ margin: '0 0 12px', padding: '10px 12px', borderRadius: 10, background: 'hsl(38 60% 15%)', border: '1px solid hsl(38 60% 30%)', color: 'hsl(38 90% 82%)', fontSize: 12, lineHeight: 1.5 }}>
               ⚠️ {report.structureHint}
             </div>
           )}
-          <p style={{ fontSize: 11.5, color: 'hsl(var(--muted-foreground))', margin: '0 0 12px' }}>
+          <p style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', margin: '0 0 12px' }}>
             Це <b>чернетка плану</b> — нічого на Диску не змінено. Перейменування/переміщення застосуємо лише після твого підтвердження кожної зміни.
           </p>
           {report.indexSkippedReason && (
@@ -160,7 +160,7 @@ export default function DriveConnectPanel({ companyId, driveRootFolderId, connec
             </Section>
           )}
 
-          <div style={{ marginTop: 14, fontSize: 13, fontWeight: 600, marginBottom: 6 }}>Дерево Диску (як є)</div>
+          <div style={{ marginTop: 14, fontSize: 14, fontWeight: 600, marginBottom: 6 }}>Дерево Диску (як є)</div>
           <div style={{ maxHeight: 380, overflowY: 'auto', border: '1px solid hsl(var(--border))', borderRadius: 8, padding: 8 }}>
             <DriveTree nodes={report.tree} />
           </div>
@@ -174,8 +174,8 @@ function Chip({ label, value, tone }: { label: string; value: number; tone: 'ok'
   const bg = tone === 'ok' ? 'hsl(142 40% 20%)' : tone === 'warn' ? 'hsl(38 50% 22%)' : 'hsl(var(--muted))';
   const fg = tone === 'muted' ? 'hsl(var(--muted-foreground))' : 'hsl(0 0% 95%)';
   return (
-    <div style={{ background: bg, color: fg, borderRadius: 8, padding: '6px 12px', fontSize: 12.5 }}>
-      <b style={{ fontSize: 15 }}>{value}</b> {label}
+    <div style={{ background: bg, color: fg, borderRadius: 8, padding: '6px 12px', fontSize: 12 }}>
+      <b style={{ fontSize: 14 }}>{value}</b> {label}
     </div>
   );
 }
@@ -183,8 +183,8 @@ function Chip({ label, value, tone }: { label: string; value: number; tone: 'ok'
 function Section({ title, children, open }: { title: string; children: React.ReactNode; open?: boolean }) {
   return (
     <details open={open} style={{ marginTop: 10 }}>
-      <summary style={{ cursor: 'pointer', fontSize: 13, fontWeight: 500 }}>{title}</summary>
-      <ul style={{ fontSize: 12.5, color: 'hsl(var(--foreground))', margin: '6px 0 0', paddingLeft: 20, lineHeight: 1.7 }}>{children}</ul>
+      <summary style={{ cursor: 'pointer', fontSize: 14, fontWeight: 500 }}>{title}</summary>
+      <ul style={{ fontSize: 12, color: 'hsl(var(--foreground))', margin: '6px 0 0', paddingLeft: 20, lineHeight: 1.7 }}>{children}</ul>
     </details>
   );
 }

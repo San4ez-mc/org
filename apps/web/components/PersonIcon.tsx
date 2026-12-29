@@ -1,7 +1,7 @@
 /** Хто на посаді: людина, ШІ-агент (бот) чи вакансія. */
 export default function PersonIcon({ agent, vacant }: { agent?: boolean; vacant?: boolean }) {
   const label = vacant ? 'Вакансія' : agent ? 'ШІ-агент' : 'Людина';
-  const color = vacant ? 'hsl(var(--muted-foreground))' : agent ? '#5eb6e8' : '#e8b45e';
+  const color = vacant ? 'hsl(var(--muted-foreground))' : agent ? 'hsl(var(--link))' : 'hsl(var(--foreground))';
   return (
     <span
       title={label}

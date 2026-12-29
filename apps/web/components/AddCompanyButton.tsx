@@ -41,7 +41,7 @@ export default function AddCompanyButton() {
 
   return (
     <>
-      <button style={gradBtn} onClick={() => setOpen(true)}><span style={{ fontSize: 17, lineHeight: 1 }}>＋</span> Додати компанію</button>
+      <button style={gradBtn} onClick={() => setOpen(true)}><span style={{ fontSize: 16, lineHeight: 1 }}>＋</span> Додати компанію</button>
       {open && (
         <div
           onClick={() => { if (!pending) { setOpen(false); setErr(''); } }}
@@ -63,7 +63,7 @@ export default function AddCompanyButton() {
         }}>🏢</div>
         <div>
           <div style={{ fontWeight: 700, fontSize: 16 }}>Нова компанія</div>
-          <div style={{ fontSize: 11.5, color: 'hsl(var(--muted-foreground))' }}>Порожня — наповниш на її сторінці</div>
+          <div style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>Порожня — наповниш на її сторінці</div>
         </div>
       </div>
 
@@ -80,10 +80,10 @@ export default function AddCompanyButton() {
         </div>
       </div>
 
-      <p style={{ fontSize: 11.5, color: 'hsl(var(--muted-foreground))', margin: '14px 0 0', lineHeight: 1.5 }}>
+      <p style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', margin: '14px 0 0', lineHeight: 1.5 }}>
         Орг-структуру, Google Drive-папку та імпорт додаси на сторінці компанії.
       </p>
-      {err && <p style={{ color: 'hsl(0 70% 62%)', fontSize: 12.5, margin: '10px 0 0' }}>{err}</p>}
+      {err && <p style={{ color: 'hsl(0 70% 62%)', fontSize: 12, margin: '10px 0 0' }}>{err}</p>}
 
       <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
         <button style={{ ...gradBtn, flex: 1, justifyContent: 'center' }} onClick={submit} disabled={pending}>

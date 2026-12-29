@@ -3,7 +3,7 @@ import { useState, useTransition } from 'react';
 import { updateRedFlag, type RedFlagRow } from './actions';
 
 const STATUS: Record<string, string> = { open: 'Нове', checking: 'Перевіряю', closed: 'Закрито', dismissed: 'Відхилено' };
-const field = { background: 'hsl(var(--background))', color: 'inherit', border: '1px solid hsl(var(--border))', borderRadius: 8, padding: '6px 8px', fontSize: 13 } as const;
+const field = { background: 'hsl(var(--background))', color: 'inherit', border: '1px solid hsl(var(--border))', borderRadius: 8, padding: '6px 8px', fontSize: 14 } as const;
 
 export default function RedFlagRowView({ flag }: { flag: RedFlagRow }) {
   const [note, setNote] = useState(flag.adminNote ?? '');

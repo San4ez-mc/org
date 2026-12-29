@@ -28,7 +28,7 @@ export default function MermaidView({ code, id }: { code: string; id: string }) 
   }, [code, id]);
 
   if (err) {
-    return <pre style={{ fontSize: 11, color: 'hsl(var(--muted-foreground))', whiteSpace: 'pre-wrap', overflow: 'auto' }}>{code}</pre>;
+    return <pre style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', whiteSpace: 'pre-wrap', overflow: 'auto' }}>{code}</pre>;
   }
   return <div ref={ref} style={{ overflow: 'auto' }} />;
 }

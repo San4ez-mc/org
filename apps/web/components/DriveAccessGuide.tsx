@@ -74,21 +74,21 @@ const cardActive: React.CSSProperties = {
   ...card, borderColor: 'hsl(var(--primary))', background: 'hsl(var(--primary) / 0.06)', cursor: 'default',
 };
 const badge: React.CSSProperties = {
-  fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 999,
+  fontSize: 12, fontWeight: 600, padding: '2px 8px', borderRadius: 999,
   background: 'hsl(142 45% 22%)', color: 'hsl(142 70% 82%)', marginLeft: 8,
 };
 const label: React.CSSProperties = { fontSize: 12, color: 'hsl(var(--muted-foreground))', marginBottom: 4, display: 'block' };
 const input: React.CSSProperties = {
   width: '100%', boxSizing: 'border-box', padding: '9px 11px', borderRadius: 8,
-  border: '1px solid hsl(var(--border))', background: 'hsl(var(--background))', color: 'inherit', fontSize: 13,
+  border: '1px solid hsl(var(--border))', background: 'hsl(var(--background))', color: 'inherit', fontSize: 14,
 };
 const btn: React.CSSProperties = {
   background: 'hsl(var(--primary))', color: 'hsl(var(--primary-foreground, 0 0% 100%))', border: 0,
-  borderRadius: 9, padding: '9px 18px', fontSize: 13, fontWeight: 600, cursor: 'pointer',
+  borderRadius: 9, padding: '9px 18px', fontSize: 14, fontWeight: 600, cursor: 'pointer',
 };
-const stepList: React.CSSProperties = { margin: '10px 0 14px', paddingLeft: 20, fontSize: 13, lineHeight: 1.75 };
+const stepList: React.CSSProperties = { margin: '10px 0 14px', paddingLeft: 20, fontSize: 14, lineHeight: 1.75 };
 const note: React.CSSProperties = {
-  fontSize: 12.5, padding: '9px 11px', borderRadius: 9, marginBottom: 12,
+  fontSize: 12, padding: '9px 11px', borderRadius: 9, marginBottom: 12,
   background: 'hsl(38 55% 14%)', border: '1px solid hsl(38 55% 28%)', color: 'hsl(38 85% 80%)',
 };
 
@@ -98,7 +98,7 @@ function CopyField({ value, hint }: { value: string; hint?: string }) {
     <div style={{ margin: '6px 0 10px' }}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <code style={{
-          flex: 1, minWidth: 240, padding: '8px 10px', borderRadius: 8, fontSize: 12.5,
+          flex: 1, minWidth: 240, padding: '8px 10px', borderRadius: 8, fontSize: 12,
           background: 'hsl(var(--muted))', border: '1px solid hsl(var(--border))', wordBreak: 'break-all',
         }}>{value}</code>
         <button
@@ -111,7 +111,7 @@ function CopyField({ value, hint }: { value: string; hint?: string }) {
           }}
         >{copied ? 'Скопійовано' : 'Копіювати'}</button>
       </div>
-      {hint && <div style={{ fontSize: 11.5, color: 'hsl(var(--muted-foreground))', marginTop: 4 }}>{hint}</div>}
+      {hint && <div style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', marginTop: 4 }}>{hint}</div>}
     </div>
   );
 }
@@ -188,8 +188,8 @@ function DelegationPanel({
         <button style={btn} onClick={save} disabled={pending}>
           {pending ? 'Зберігаю…' : 'Зберегти й перевірити'}
         </button>
-        {done && <span style={{ fontSize: 12.5, color: 'hsl(var(--primary))' }}>✅ Збережено</span>}
-        {err && <span style={{ fontSize: 12.5, color: 'hsl(0 70% 70%)' }}>{err}</span>}
+        {done && <span style={{ fontSize: 12, color: 'hsl(var(--primary))' }}>✅ Збережено</span>}
+        {err && <span style={{ fontSize: 12, color: 'hsl(0 70% 70%)' }}>{err}</span>}
       </div>
 
       <div style={{ ...note, marginTop: 14 }}>
@@ -197,7 +197,7 @@ function DelegationPanel({
         Якщо одразу не запрацює, зачекайте й спробуйте ще раз.
       </div>
 
-      <div style={{ fontSize: 12.5, color: 'hsl(var(--muted-foreground))', lineHeight: 1.6 }}>
+      <div style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', lineHeight: 1.6 }}>
         Після цього асистент <b>читає весь Диск</b>. Щоб він міг щось змінювати,
         вкажіть теку для запису в блоці «Що дозволено асистенту» нижче — поза нею
         він не запише нічого.
@@ -230,7 +230,7 @@ export default function DriveAccessGuide({
 
   return (
     <div>
-      <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>Оберіть, як видати доступ</div>
+      <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>Оберіть, як видати доступ</div>
 
       {METHODS.map((m) => {
         const active = chosen === m.id;
@@ -243,10 +243,10 @@ export default function DriveAccessGuide({
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <input type="radio" checked={active} readOnly disabled={disabled} style={{ accentColor: 'hsl(var(--primary))' }} />
-              <span style={{ fontSize: 13.5, fontWeight: 600 }}>{m.title}</span>
+              <span style={{ fontSize: 14, fontWeight: 600 }}>{m.title}</span>
               {m.badge && !disabled && <span style={badge}>{m.badge}</span>}
             </div>
-            <div style={{ fontSize: 12.5, color: 'hsl(var(--muted-foreground))', marginTop: 6, paddingLeft: 24 }}>
+            <div style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', marginTop: 6, paddingLeft: 24 }}>
               {m.forWhom}
               <div style={{ marginTop: 3 }}>{m.tradeoff}</div>
               {disabled && <div style={{ marginTop: 4, color: 'hsl(38 80% 65%)' }}>Недоступно: сервісний акаунт не налаштований на сервері.</div>}
@@ -315,7 +315,7 @@ export default function DriveAccessGuide({
                   onKeyDown={(e) => e.key === 'Enter' && folderInput.trim() && onConnect()}
                 />
                 {m.id === 'delegation' && (
-                  <div style={{ fontSize: 11.5, color: 'hsl(var(--muted-foreground))', marginTop: 4 }}>
+                  <div style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', marginTop: 4 }}>
                     Впишіть <code>root</code>, щоб сканувати весь «Мій диск» власника. Це потрібно лише
                     для перегляду дерева й індексації — на те, куди можна писати, не впливає.
                   </div>
@@ -330,7 +330,7 @@ export default function DriveAccessGuide({
       })}
 
       {info && (
-        <div style={{ fontSize: 11.5, color: 'hsl(var(--muted-foreground))', marginTop: 4 }}>
+        <div style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', marginTop: 4 }}>
           Поточний режим доступу платформи: <b>{modeLabel}</b>{sa ? ` · ${sa}` : ''}
         </div>
       )}

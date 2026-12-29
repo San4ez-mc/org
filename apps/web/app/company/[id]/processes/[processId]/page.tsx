@@ -13,7 +13,7 @@ export default async function ProcessPage({ params }: { params: { id: string; pr
   if (!process) {
     return (
       <div>
-        <a href={`/company/${company.id}/processes`} style={{ fontSize: 13, color: 'hsl(var(--muted-foreground))', textDecoration: 'none' }}>← Бізнес-процеси</a>
+        <a href={`/company/${company.id}/processes`} style={{ fontSize: 14, color: 'hsl(var(--muted-foreground))', textDecoration: 'none' }}>← Бізнес-процеси</a>
         <p style={{ color: 'hsl(var(--muted-foreground))', marginTop: 12 }}>Процес не знайдено.</p>
       </div>
     );
@@ -26,12 +26,12 @@ export default async function ProcessPage({ params }: { params: { id: string; pr
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, fontSize: 13 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, fontSize: 14 }}>
         <a href={`/company/${company.id}/processes`} style={{ color: 'hsl(var(--muted-foreground))', textDecoration: 'none' }}>← Бізнес-процеси</a>
         <span style={{ color: 'hsl(var(--muted-foreground))' }}>·</span>
         <span style={{ color: 'hsl(var(--muted-foreground))' }}>{company.name}</span>
       </div>
-      <h2 style={{ fontSize: 16, fontWeight: 600, textAlign: 'center', margin: '0 0 12px' }}>{process.name}</h2>
+      <h1 style={{ fontSize: 16, fontWeight: 600, textAlign: 'center', margin: '0 0 12px' }}>{process.name}</h1>
       <ProcessOwner
         companyId={company.id}
         processId={process.id}

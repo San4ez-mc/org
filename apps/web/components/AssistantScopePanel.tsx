@@ -9,14 +9,14 @@ const card: React.CSSProperties = {
 const btn: React.CSSProperties = {
   background: 'hsl(var(--foreground) / 0.10)', color: 'hsl(var(--foreground))',
   border: '1px solid hsl(var(--border))', borderRadius: 9,
-  padding: '9px 16px', fontSize: 13, fontWeight: 600, cursor: 'pointer',
+  padding: '9px 16px', fontSize: 14, fontWeight: 600, cursor: 'pointer',
 };
 const input: React.CSSProperties = {
-  width: '100%', padding: '8px 10px', fontSize: 13, borderRadius: 8,
+  width: '100%', padding: '8px 10px', fontSize: 14, borderRadius: 8,
   border: '1px solid hsl(var(--border))', background: 'hsl(var(--background))',
   color: 'hsl(var(--foreground))',
 };
-const label: React.CSSProperties = { fontSize: 13, fontWeight: 600, display: 'block', marginBottom: 4 };
+const label: React.CSSProperties = { fontSize: 14, fontWeight: 600, display: 'block', marginBottom: 4 };
 const hint: React.CSSProperties = { fontSize: 12, color: 'hsl(var(--muted-foreground))', margin: '4px 0 0' };
 
 /**
@@ -88,7 +88,7 @@ export default function AssistantScopePanel({
 
   return (
     <div style={card}>
-      <div style={{ fontWeight: 600, fontSize: 15, marginBottom: 4 }}>🤖 Що дозволено асистенту</div>
+      <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 4 }}>🤖 Що дозволено асистенту</div>
       <p style={{ ...hint, margin: '0 0 14px' }}>
         Читання і запис налаштовуються окремо. Це єдине місце, яке обмежує бота: коли він
         працює від імені клієнта, Google доступ не звужує.
@@ -152,12 +152,12 @@ export default function AssistantScopePanel({
           {building ? 'Створюю структуру…' : '🏗 Розгорнути базовий скелет'}
         </button>
         {builtUrl && (
-          <a href={builtUrl} target="_blank" rel="noreferrer" style={{ fontSize: 12.5, color: 'hsl(var(--primary))' }}>
+          <a href={builtUrl} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: 'hsl(var(--primary))' }}>
             ✅ Структуру створено — відкрити ↗
           </a>
         )}
-        {saved && <span style={{ fontSize: 12.5, color: 'hsl(var(--primary))' }}>✅ Збережено</span>}
-        {err && <span style={{ fontSize: 12.5, color: 'hsl(var(--destructive))' }}>{err}</span>}
+        {saved && <span style={{ fontSize: 12, color: 'hsl(var(--primary))' }}>✅ Збережено</span>}
+        {err && <span style={{ fontSize: 12, color: 'hsl(var(--destructive))' }}>{err}</span>}
       </div>
     </div>
   );

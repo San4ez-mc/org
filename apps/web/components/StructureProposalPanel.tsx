@@ -1,4 +1,5 @@
 'use client';
+import { askConfirm } from '@/components/confirm';
 import { useEffect, useState, useCallback } from 'react';
 import type { DriveNode } from '@/lib/drive-types';
 import { getStructureProposal, proposeStructure, saveStructureProposal, applyStructure, getDriveTree, type ProposedNode, type StructureProposal } from '@/app/company/[id]/actions';
@@ -10,7 +11,7 @@ const card: React.CSSProperties = {
 const muted: React.CSSProperties = { color: 'hsl(var(--muted-foreground))', fontSize: 12 };
 const btn: React.CSSProperties = {
   background: 'hsl(var(--foreground) / 0.10)', color: 'hsl(var(--foreground))',
-  border: '1px solid hsl(var(--border))', borderRadius: 9, padding: '9px 16px', fontSize: 13.5, fontWeight: 600, cursor: 'pointer',
+  border: '1px solid hsl(var(--border))', borderRadius: 9, padding: '9px 16px', fontSize: 14, fontWeight: 600, cursor: 'pointer',
 };
 const iconBtn: React.CSSProperties = {
   background: 'transparent', border: 'none', cursor: 'pointer', fontSize: 12, padding: '0 4px', color: 'hsl(var(--muted-foreground))',
@@ -29,7 +30,7 @@ function CurrentTree({ nodes, level = 0 }: { nodes: DriveNode[]; level?: number 
     <div style={{ marginLeft: level ? 12 : 0 }}>
       {nodes.filter((n) => n.isFolder).map((n) => (
         <div key={n.id}>
-          <div style={{ fontSize: 12.5, padding: '2px 0' }}>📁 {n.name}</div>
+          <div style={{ fontSize: 12, padding: '2px 0' }}>📁 {n.name}</div>
           {n.children && <CurrentTree nodes={n.children} level={level + 1} />}
         </div>
       ))}
@@ -39,7 +40,7 @@ function CurrentTree({ nodes, level = 0 }: { nodes: DriveNode[]; level?: number 
 
 // ── Пропозиція (праворуч, редагована) ──
 const descInput: React.CSSProperties = {
-  width: '100%', fontSize: 11.5, background: 'hsl(var(--background))', border: '1px solid hsl(var(--border))',
+  width: '100%', fontSize: 12, background: 'hsl(var(--background))', border: '1px solid hsl(var(--border))',
   borderRadius: 5, padding: '2px 6px', color: 'inherit', boxSizing: 'border-box',
 };
 
@@ -69,17 +70,17 @@ function EditableTree({ nodes, path, onRename, onDelete, onAdd, onDesc }: {
         return (
           <div key={i} style={{ marginBottom: 6, borderLeft: `3px solid ${ACTION[actOf(n)].color}`, paddingLeft: 6 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-              <span style={{ fontSize: 12.5 }}>{n.type === 'Таблиця' ? '📊' : n.type === 'Документ' ? '📄' : '📁'}</span>
+              <span style={{ fontSize: 12 }}>{n.type === 'Таблиця' ? '📊' : n.type === 'Документ' ? '📄' : '📁'}</span>
               <input value={n.name} onChange={(e) => onRename(p, e.target.value)}
-                style={{ flex: 1, minWidth: 0, fontSize: 12.5, fontWeight: 500, background: 'transparent', border: '1px solid transparent', borderRadius: 5, padding: '1px 4px', color: 'inherit' }}
+                style={{ flex: 1, minWidth: 0, fontSize: 12, fontWeight: 500, background: 'transparent', border: '1px solid transparent', borderRadius: 5, padding: '1px 4px', color: 'inherit' }}
                 onFocus={(e) => (e.target.style.borderColor = 'hsl(var(--border))')}
                 onBlur={(e) => (e.target.style.borderColor = 'transparent')} />
-              <span style={{ fontSize: 10, color: ACTION[actOf(n)].color, flexShrink: 0 }}>{ACTION[actOf(n)].label}</span>
+              <span style={{ fontSize: 12, color: ACTION[actOf(n)].color, flexShrink: 0 }}>{ACTION[actOf(n)].label}</span>
               <button style={iconBtn} title="Додати підтеку" onClick={() => onAdd(p)}>＋</button>
               <button style={{ ...iconBtn, color: 'hsl(0 60% 60%)' }} title="Видалити" onClick={() => onDelete(p)}>✕</button>
             </div>
             {(actOf(n) === 'move' || actOf(n) === 'rename') && n.origin && (
-              <div style={{ marginLeft: 20, fontSize: 10.5, color: ACTION[actOf(n)].color, opacity: 0.85 }}>← {actOf(n) === 'move' ? 'з' : 'було'}: {n.origin}</div>
+              <div style={{ marginLeft: 20, fontSize: 12, color: ACTION[actOf(n)].color, opacity: 0.85 }}>← {actOf(n) === 'move' ? 'з' : 'було'}: {n.origin}</div>
             )}
             <div style={{ marginLeft: 20, display: 'flex', flexDirection: 'column', gap: 2, marginTop: 2 }}>
               <input value={n.descUser || ''} onChange={(e) => onDesc(p, 'descUser', e.target.value)} placeholder="опис для людини — що тут зберігати" style={descInput} />
@@ -101,12 +102,12 @@ function ReadonlyTree({ nodes, level = 0 }: { nodes: ProposedNode[]; level?: num
     <div style={{ marginLeft: level ? 16 : 0 }}>
       {nodes.map((n, i) => (
         <div key={i} style={{ marginBottom: 7, borderLeft: `3px solid ${ACTION[actOf(n)].color}`, paddingLeft: 8 }}>
-          <div style={{ fontSize: 13, fontWeight: 600 }}>{n.type === 'Таблиця' ? '📊' : n.type === 'Документ' ? '📄' : '📁'} {n.name}
-            <span style={{ fontSize: 10, color: ACTION[actOf(n)].color, marginLeft: 6 }}>{ACTION[actOf(n)].label}</span>
-            {(actOf(n) === 'move' || actOf(n) === 'rename') && n.origin && <span style={{ fontSize: 10.5, color: ACTION[actOf(n)].color, opacity: 0.85 }}> ← {n.origin}</span>}
+          <div style={{ fontSize: 14, fontWeight: 600 }}>{n.type === 'Таблиця' ? '📊' : n.type === 'Документ' ? '📄' : '📁'} {n.name}
+            <span style={{ fontSize: 12, color: ACTION[actOf(n)].color, marginLeft: 6 }}>{ACTION[actOf(n)].label}</span>
+            {(actOf(n) === 'move' || actOf(n) === 'rename') && n.origin && <span style={{ fontSize: 12, color: ACTION[actOf(n)].color, opacity: 0.85 }}> ← {n.origin}</span>}
           </div>
           {n.descUser && <div style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', lineHeight: 1.4 }}>{n.descUser}</div>}
-          {n.descSystem && <div style={{ fontSize: 11, color: 'hsl(210 45% 62%)', lineHeight: 1.4 }}>⚙ {n.descSystem}</div>}
+          {n.descSystem && <div style={{ fontSize: 12, color: 'hsl(210 45% 62%)', lineHeight: 1.4 }}>⚙ {n.descSystem}</div>}
           {n.children && n.children.length > 0 && <ReadonlyTree nodes={n.children} level={level + 1} />}
         </div>
       ))}
@@ -159,7 +160,7 @@ export default function StructureProposalPanel({ companyId }: { companyId: strin
   }
 
   async function apply() {
-    if (!confirm('Створити ці теки на Google Drive? (наявні файли НЕ переміщуються — лише створюються теки нової структури)')) return;
+    if (!(await askConfirm('Створити ці теки на Google Drive? (наявні файли НЕ переміщуються — лише створюються теки нової структури)', 'Продовжити'))) return;
     setApplying(true); setErr(''); setResult('');
     try { const r = await applyStructure(companyId); setResult(`✅ Готово: створено/знайдено ${r.created} тек на Диску.`); }
     catch (e) { setErr('Не вдалось застосувати: ' + (e as Error).message); }
@@ -173,8 +174,8 @@ export default function StructureProposalPanel({ companyId }: { companyId: strin
     <div style={card}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 4 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div style={{ fontWeight: 600, fontSize: 15 }}>🏗️ Пропозиція нової структури папок</div>
-          {structure && <button style={{ ...iconBtn, fontSize: 15, border: '1px solid hsl(var(--border))', borderRadius: 8, padding: '2px 7px' }} title="Детальний опис + повне дерево" onClick={() => setShowInfo(true)}>ℹ</button>}
+          <div style={{ fontWeight: 600, fontSize: 14 }}>🏗️ Пропозиція нової структури папок</div>
+          {structure && <button style={{ ...iconBtn, fontSize: 14, border: '1px solid hsl(var(--border))', borderRadius: 8, padding: '2px 7px' }} title="Детальний опис + повне дерево" onClick={() => setShowInfo(true)}>ℹ</button>}
         </div>
         <button style={btn} onClick={generate} disabled={loading}>{loading ? 'Генерую…' : (structure ? '🔄 Перегенерувати' : '🏗️ Згенерувати')}</button>
       </div>
@@ -182,7 +183,7 @@ export default function StructureProposalPanel({ companyId }: { companyId: strin
         ШІ пропонує структуру (мінімальна реструктуризація, на основі наявних тек). Праворуч редагуй: назви, <b>опис для людини</b> і <b>системний опис</b> (за ним ШІ потім розкладатиме файли — заповнюй уважно!).
         «Застосувати» поки лише <b>створює теки</b>; переміщення файлів — наступний крок (з попереднім списком «що куди»).
       </p>
-      {err && <p style={{ color: 'hsl(0 70% 62%)', fontSize: 12.5 }}>{err}</p>}
+      {err && <p style={{ color: 'hsl(0 70% 62%)', fontSize: 12 }}>{err}</p>}
 
       {structure ? (
         <>
@@ -212,7 +213,7 @@ export default function StructureProposalPanel({ companyId }: { companyId: strin
               {applying ? 'Застосовую…' : '📁 Застосувати (створити теки)'}
             </button>
             {dirty && <span style={muted}>спершу збережи зміни</span>}
-            {result && <span style={{ fontSize: 12.5, color: 'hsl(142 45% 65%)' }}>{result}</span>}
+            {result && <span style={{ fontSize: 12, color: 'hsl(142 45% 65%)' }}>{result}</span>}
           </div>
         </>
       ) : !loading && <p style={muted}>Пропозиції ще немає — натисни «Згенерувати».</p>}
