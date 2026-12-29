@@ -21,6 +21,8 @@ const POSTS = [
   { div: 2, post: 'Бот-продавець: Карта автоматизації', who: 'Ден — Карта автоматизації (bot-karta-sales)', proposed: false, ckp: 'Оплачені консультації з автоматизації від тих, хто прийшов по Карту', reportsTo: 'Маркетолог' },
   { div: 2, post: 'Бот-продавець: ШІ-продавець для експертів', who: 'ШІ-продавець для експертів (sell-ai-seller)', proposed: false, ckp: 'Записи на консультацію від експертів, яким підходить ШІ-продавець', reportsTo: 'Маркетолог' },
   { div: 2, post: 'Бот-кваліфікатор: Instagram-магазини', who: 'Instagram-продавець (insta-qual)', proposed: false, ckp: 'Заявки власників Instagram-магазинів з повними відповідями', reportsTo: 'Маркетолог' },
+  // Друга роль того самого агента, що й операційний директор (один працівник, дві посади).
+  { div: 6, post: 'Коментатор Threads (KIRO та автоматизація)', who: 'Claude (Claude Duet)', proposed: false, ckp: 'Доречні коментарі в Threads, що приводять увагу до KIRO та послуг автоматизації', reportsTo: 'Генеральний директор' },
 ] as const;
 
 const postName = (p: (typeof POSTS)[number]) => (p.proposed ? `${p.post} (пропозиція)` : p.post);
