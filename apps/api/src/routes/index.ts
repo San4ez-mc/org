@@ -1437,7 +1437,8 @@ api.patch('/instruction-records/:id', async (req, res) => {
       },
       include: instructionInclude,
     });
-    await logChange(existing.companyId, 'instruction', 'update', `Оновлено інструкцію: ${updated.title}`, req.body?.author);
+    const what = [title !== undefined && 'назву', body !== undefined && 'текст', status !== undefined && 'статус', (accessPostIds !== undefined || postUnitId !== undefined) && 'доступ посад', (driveDocId !== undefined || folderPath !== undefined) && 'місце зберігання'].filter(Boolean).join(', ');
+    await logChange(existing.companyId, 'instruction', 'update', `«${updated.title}»: змінено ${what || 'привʼязки'}`, req.body?.author);
     await queueInstructionIndexing(updated.id);
     res.json({ instruction: shapeInstruction(updated) });
   } catch (err) {

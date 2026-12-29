@@ -125,6 +125,7 @@ export default async function InstructionsPage({ params, searchParams }: { param
     <div>
       <CompanyHeader company={company} />
       <h1 style={{ fontSize: 16, fontWeight: 600, margin: '4px 0 6px' }}>Інструкції</h1>
+      <a href={`/company/${params.id}/journal?entity=instruction`} style={{ display: 'inline-block', marginBottom: 8 }}>Журнал змін інструкцій</a>
       {[
         { label: 'Відділення', items: divisions, active: division?.id, all: base, href: (id: string) => `${base}?div=${id}`, show: true },
         { label: 'Відділ', items: departments, active: dept?.id, all: `${base}?div=${division?.id}`, href: (id: string) => `${base}?dept=${id}`, show: !!division },
