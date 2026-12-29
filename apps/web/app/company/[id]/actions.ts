@@ -387,3 +387,15 @@ export async function deleteFunction(companyId: string, functionId: string) {
   await call(`/companies/${companyId}/functions/${functionId}`, 'DELETE');
   revalidatePath(`/company/${companyId}/matrix`);
 }
+
+export async function setProcessOwner(companyId: string, processId: string, ownerUnitId: string | null) {
+  await call(`/processes/${processId}`, 'PATCH', { ownerUnitId, author: 'пульт' });
+  revalidatePath(`/company/${companyId}/processes`);
+  revalidatePath(`/company/${companyId}/processes/${processId}`);
+}
+
+export async function setProcessInstructions(companyId: string, processId: string, step: number | null, instructionIds: string[]) {
+  await call(`/companies/${companyId}/processes/${processId}/instructions`, 'PUT', { step, instructionIds });
+  revalidatePath(`/company/${companyId}/processes/${processId}`);
+  revalidatePath(`/company/${companyId}/instructions`);
+}

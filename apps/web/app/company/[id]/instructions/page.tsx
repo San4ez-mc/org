@@ -6,7 +6,7 @@ import StorageIcon from '@/components/StorageIcon';
 
 export const dynamic = 'force-dynamic';
 
-export default async function InstructionsPage({ params, searchParams }: { params: { id: string }; searchParams: { div?: string; dept?: string; post?: string } }) {
+export default async function InstructionsPage({ params, searchParams }: { params: { id: string }; searchParams: { div?: string; dept?: string; post?: string; open?: string } }) {
   const company = await getCompany(params.id).catch(() => null);
   if (!company) return <p style={{ color: 'hsl(var(--muted-foreground))' }}>Компанію не знайдено.</p>;
   const tree = await getInstructions(params.id).catch(() => []);
@@ -57,8 +57,13 @@ export default async function InstructionsPage({ params, searchParams }: { param
     .filter((g) => g.posts.length);
   const chip = (active: boolean) => ({ fontSize: 12, padding: '5px 10px', borderRadius: 999, textDecoration: 'none', color: 'inherit', border: `1px solid ${active ? 'hsl(var(--primary))' : 'hsl(var(--border))'}`, background: active ? 'hsl(var(--muted))' : 'transparent' }) as const;
 
+  /** До яких процесів і кроків привʼязана інструкція. */
+  const pinnedTo = (id: string) => (company.processes ?? []).flatMap((p) => [
+    ...(p.instructionIds?.includes(id) ? [{ key: p.id, href: p.id, text: p.name }] : []),
+    ...(p.steps ?? []).flatMap((s, i) => (s.instructionIds?.includes(id) ? [{ key: `${p.id}-${i}`, href: p.id, text: `${p.name}, крок ${i + 1}: ${s.action}` }] : [])),
+  ]);
   const card = (r: (typeof records)[number]) => (
-    <details key={r.id} style={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 'var(--radius)', padding: '10px 14px', marginBottom: 8 }}>
+    <details key={r.id} id={`i-${r.id}`} open={searchParams.open === r.id} style={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 'var(--radius)', padding: '10px 14px', marginBottom: 8 }}>
           <summary style={{ cursor: 'pointer' }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
               {(r.body || !r.driveDocId) && <StorageIcon place="platform" />}
@@ -76,6 +81,12 @@ export default async function InstructionsPage({ params, searchParams }: { param
           ) : r.driveDocId ? (
             <a href={`https://docs.google.com/document/d/${r.driveDocId}`} target="_blank" rel="noreferrer" style={{ fontSize: 13 }}>Відкрити на Drive</a>
           ) : null}
+          {pinnedTo(r.id).length > 0 && (
+            <div style={{ marginTop: 10, fontSize: 12.5 }}>
+              <span style={muted}>Привʼязана до процесів:</span>
+              {pinnedTo(r.id).map((x) => <a key={x.key} href={`/company/${params.id}/processes/${x.href}`} style={{ display: 'block', color: 'inherit' }}>⚙️ {x.text}</a>)}
+            </div>
+          )}
           {r.source && <p style={{ ...muted, margin: '10px 0 0' }}>Джерело: {r.source}</p>}
           <AccessPicker companyId={params.id} instructionId={r.id} groups={groups} checked={r.accessPostIds} locked={inherited(r)} />
         </details>

@@ -61,6 +61,7 @@ export interface FunctionRow {
 
 export interface ProcessStep {
   postUnitId?: string;
+  instructionIds?: string[];
   postTitle: string;
   action: string;
   result: string;
@@ -88,6 +89,8 @@ export interface ProcessGraph {
 
 export interface Process {
   id: string;
+  ownerUnitId: string | null;
+  instructionIds?: string[];
   name: string;
   description: string | null;
   steps: ProcessStep[] | null;
@@ -109,6 +112,7 @@ export interface Member {
   email: string | null;
   birthDate: string | null;
   photoUrl: string | null;
+  sessionName?: string | null;
   isAgent?: boolean;
   role: string;
   posts: MemberPost[];

@@ -1,6 +1,7 @@
-import { getCompany, type OrgUnit } from '@/lib/api';
+import { getCompany, getInstructionRecords, type OrgUnit } from '@/lib/api';
 import ProcessEditor from '@/components/ProcessEditor';
 import ProcessMap from '@/components/ProcessMap';
+import ProcessOwner from '@/components/ProcessOwner';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,6 +19,8 @@ export default async function ProcessPage({ params }: { params: { id: string; pr
     );
   }
 
+  const instructions = (await getInstructionRecords(company.id).catch(() => [])).map((i) => ({ id: i.id, title: i.title }));
+
   const postTitles = [...new Set(company.orgUnits.filter((u: OrgUnit) => u.type === 'POST').map((p) => p.name))]
     .filter((n) => n !== 'Голова відділення' && n !== 'Керівник відділу');
 
@@ -29,7 +32,16 @@ export default async function ProcessPage({ params }: { params: { id: string; pr
         <span style={{ color: 'hsl(var(--muted-foreground))' }}>{company.name}</span>
       </div>
       <h2 style={{ fontSize: 16, fontWeight: 600, textAlign: 'center', margin: '0 0 12px' }}>{process.name}</h2>
-      <ProcessMap companyId={company.id} steps={process.steps ?? []} units={company.orgUnits} members={company.members} />
+      <ProcessOwner
+        companyId={company.id}
+        processId={process.id}
+        ownerId={process.ownerUnitId}
+        posts={company.orgUnits.filter((u) => u.type === 'POST').map((u) => {
+          const who = company.members.filter((m) => m.posts.some((p) => p.postUnitId === u.id)).map((m) => (m.sessionName ? `сесія «${m.sessionName}»` : m.firstName)).join(', ');
+          return { id: u.id, label: `${u.name}: ${who || 'відповідального поки немає'}` };
+        })}
+      />
+      <ProcessMap companyId={company.id} processId={process.id} processPins={process.instructionIds ?? []} instructions={instructions} steps={process.steps ?? []} units={company.orgUnits} members={company.members} />
       <ProcessEditor companyId={company.id} process={process} postTitles={postTitles} />
     </div>
   );

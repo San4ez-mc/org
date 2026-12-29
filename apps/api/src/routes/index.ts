@@ -1539,10 +1539,38 @@ api.post('/companies/:id/processes', async (req, res) => {
   }
 });
 
+// Привʼязка інструкцій до процесу (step = null) або до кроку. Окремо від PATCH:
+// це не зміна процесу, тож пропозицій переписати інструкції не створює.
+api.put('/companies/:id/processes/:processId/instructions', async (req, res) => {
+  try {
+    const companyId = req.params.id;
+    const found = await prisma.process.findFirst({ where: { id: req.params.processId, companyId } });
+    if (!found) return void res.status(404).json({ error: 'Процес не знайдено' });
+    const wanted = Array.isArray(req.body?.instructionIds) ? req.body.instructionIds.map(String) : [];
+    const ids = (await prisma.instruction.findMany({ where: { companyId, id: { in: wanted } }, select: { id: true } })).map((i) => i.id);
+    const step = req.body?.step;
+    const steps = Array.isArray(found.steps) ? [...(found.steps as Record<string, unknown>[])] : [];
+    if (typeof step === 'number') {
+      if (!steps[step]) return void res.status(400).json({ error: 'Немає такого кроку' });
+      steps[step] = { ...steps[step], instructionIds: ids };
+    }
+    await prisma.process.update({ where: { id: found.id }, data: typeof step === 'number' ? { steps: steps as object[] } : { instructionIds: ids } });
+    await logChange(companyId, 'process', 'update', `Інструкції процесу: ${found.name}`, req.body?.author);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: String(err) });
+  }
+});
+
 api.patch('/processes/:id', async (req, res) => {
   try {
-    const { name, description, steps, graph } = req.body ?? {};
+    const { name, description, steps, graph, ownerUnitId } = req.body ?? {};
     const data: Record<string, unknown> = {};
+    if (ownerUnitId !== undefined) {
+      const own = await prisma.process.findUnique({ where: { id: req.params.id }, select: { companyId: true } });
+      if (!own || !(await ownPost(own.companyId, ownerUnitId))) return void res.status(400).json({ error: 'Некоректна посада' });
+      data.ownerUnitId = ownerUnitId || null;
+    }
     if (name !== undefined) data.name = name;
     if (description !== undefined) data.description = description;
     if (Array.isArray(steps)) {

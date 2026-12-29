@@ -25,7 +25,7 @@ export default async function ProcessesPage({ params }: { params: { id: string }
         <div style={{ display: 'grid', gap: 8 }}>
           {processes.map((pr) => {
             const steps = pr.steps ?? [];
-            const owner = steps.length ? steps[steps.length - 1].postTitle : null;
+            const owner = company.orgUnits.find((u) => u.id === pr.ownerUnitId)?.name ?? 'відповідального поки немає';
             const problems = steps.filter((s) => s.problem).length;
             const autos = steps.filter((s) => s.automatable).length;
             return (
@@ -41,7 +41,7 @@ export default async function ProcessesPage({ params }: { params: { id: string }
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontWeight: 600, fontSize: 14.5 }}>{pr.name}</div>
                   <div style={{ fontSize: 12.5, ...muted, marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 640 }}>
-                    {pr.description || `${steps.length} ${steps.length === 1 ? 'крок' : 'кроків'}${owner ? ` · відповідальний: ${owner}` : ''}`}
+                    {`Власник: ${owner}`}{pr.description ? `. ${pr.description}` : ''}
                   </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>

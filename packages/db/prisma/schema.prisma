@@ -366,6 +366,7 @@ model Process {
   description String?
   ownerUnitId String?
   ownerUnit   OrgUnit? @relation("ProcessOwner", fields: [ownerUnitId], references: [id])
+  instructionIds String[] @default([]) // інструкції на весь процес; інструкції кроку — у steps[].instructionIds
   functions   OrgFunction[]
   steps       Json? // впорядковані кроки процесу — ЄДИНЕ джерело правди
   // Mermaid-діаграми тут навмисно немає: вона повністю виводиться з steps і

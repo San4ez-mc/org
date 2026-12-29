@@ -45,7 +45,9 @@ export default function FunctionMatrix({ companyId, rows, posts }: { companyId: 
               <tr key={r.id}>
                 <td style={{ ...cell, fontWeight: 600 }}>
                   {r.name}
-                  {r.proposed && <span style={{ ...muted, fontWeight: 400 }}> (пропозиція)</span>}
+                  {(r.proposed || !r.executors.length) && (
+                    <span title={!r.post ? 'Немає відповідальної посади' : !r.executors.length ? 'На посаді нікого немає' : 'Розподіл запропонувала сесія, не підтверджено'} style={{ marginLeft: 8, fontWeight: 400, fontSize: 11, padding: '1px 7px', borderRadius: 999, border: '1px solid #d6b84f', color: '#d6b84f', whiteSpace: 'nowrap' }}>перевірити</span>
+                  )}
                   {r.process && <a href={`/company/${companyId}/processes/${r.process.id}`} style={{ display: 'block', fontWeight: 400, fontSize: 12, color: 'inherit' }}>Процес: {r.process.name}</a>}
                 </td>
                 <td style={cell}>
