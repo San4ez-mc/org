@@ -2,6 +2,7 @@ import { getCompany, getInstructions, getInstructionRecords } from '@/lib/api';
 import CompanyHeader from '@/components/CompanyTabs';
 import DriveTree from '@/components/DriveTree';
 import AccessPicker from '@/components/AccessPicker';
+import StorageIcon from '@/components/StorageIcon';
 
 export const dynamic = 'force-dynamic';
 
@@ -82,12 +83,13 @@ export default async function InstructionsPage({ params, searchParams }: { param
           {shown.filter((r) => levelOf(r) === n).map((r) => (
         <details key={r.id} style={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 'var(--radius)', padding: '10px 14px', marginBottom: 8 }}>
           <summary style={{ cursor: 'pointer' }}>
-            <span style={{ fontSize: 14, fontWeight: 600 }}>{r.title}</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              {(r.body || !r.driveDocId) && <StorageIcon place="platform" />}
+              {r.driveDocId && <StorageIcon place="drive" />}
+              <span style={{ fontSize: 14, fontWeight: 600 }}>{r.title}</span>
+              <span role="img" aria-label={r.status === 'ACTIVE' ? 'Діюча' : 'Чернетка'} title={r.status === 'ACTIVE' ? 'Діюча' : 'Чернетка'} style={{ width: 8, height: 8, borderRadius: '50%', flexShrink: 0, background: r.status === 'ACTIVE' ? '#6bbf72' : '#d6b84f' }} />
+            </span>
             <div style={muted}>Діє для: {reach(r)}</div>
-            <div style={muted}>
-              Де зберігається: {!r.body && r.driveDocId ? 'Google Drive' : 'в системі'} · {r.status === 'ACTIVE' ? 'діюча' : 'чернетка'}
-              {r.source ? ` · джерело: ${r.source}` : ''}
-            </div>
           </summary>
           {r.composition && (
             <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: 13, lineHeight: 1.5, margin: '10px 0 0', padding: 12, borderRadius: 8, background: 'hsl(var(--background))' }}>{`Зараз за оргструктурою\n${r.composition}`}</pre>
@@ -97,6 +99,7 @@ export default async function InstructionsPage({ params, searchParams }: { param
           ) : r.driveDocId ? (
             <a href={`https://docs.google.com/document/d/${r.driveDocId}`} target="_blank" rel="noreferrer" style={{ fontSize: 13 }}>Відкрити на Drive</a>
           ) : null}
+          {r.source && <p style={{ ...muted, margin: '10px 0 0' }}>Джерело: {r.source}</p>}
           <AccessPicker companyId={params.id} instructionId={r.id} groups={groups} checked={r.accessPostIds} locked={inherited(r)} />
         </details>
           ))}
