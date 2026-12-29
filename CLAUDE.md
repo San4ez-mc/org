@@ -33,5 +33,6 @@
 - Перед зміною бази: резервна копія `pg_dump` у `/root/backups` на сервері.
 - Видалення компаній чи даних лише після явного підтвердження власника; теки Google Drive не чіпати.
 - Деплой: `git push`, на сервері `git pull --ff-only origin main`, `prisma db push`,
-  збірка api і web, `pm2 restart org-api org-web org-worker`.
+  збірка api, `bash scripts/deploy-web.sh` (не `next build` у живій теці: під час збірки сайт віддає 500),
+  `pm2 restart org-api org-worker`.
 - У репозиторії є чужі невідстежувані файли: додавати в коміт лише свої, поіменно.
