@@ -330,3 +330,28 @@ export async function analyzeDrive(companyId: string, index = true): Promise<Ana
   revalidatePath(`/company/${companyId}`);
   return report;
 }
+
+export interface PostInstruction {
+  id: string;
+  title: string;
+  status: 'DRAFT' | 'ACTIVE';
+  version: number;
+  body: string | null;
+  driveDocId: string | null;
+}
+
+export async function getPostInstructions(companyId: string, postUnitId: string): Promise<PostInstruction[]> {
+  const data = (await call(`/companies/${companyId}/instruction-records?postUnitId=${encodeURIComponent(postUnitId)}`, 'GET')) as { instructions: PostInstruction[] };
+  return data.instructions;
+}
+
+export async function savePostInstruction(companyId: string, postUnitId: string, instructionId: string | null, data: { title: string; body: string; status: 'DRAFT' | 'ACTIVE' }) {
+  if (!instructionId) {
+    await call(`/companies/${companyId}/instruction-records`, 'POST', { ...data, postUnitId, author: 'пульт' });
+    return;
+  }
+  // Маршрут запису не містить компанії, тому спершу перевіряємо, що він її: call() перевірить доступ.
+  const own = await getPostInstructions(companyId, postUnitId);
+  if (!own.some((i) => i.id === instructionId)) throw new Error('Інструкцію не знайдено');
+  await call(`/instruction-records/${instructionId}`, 'PATCH', { ...data, author: 'пульт' });
+}

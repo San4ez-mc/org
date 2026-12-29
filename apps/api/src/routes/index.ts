@@ -1296,6 +1296,7 @@ function shapeInstruction(r: any) {
     status: r.status,
     version: r.version,
     driveDocId: r.driveDocId ?? null,
+    body: r.body ?? null,
     folderPath: r.folderPath ?? null,
     postUnitId: r.postUnitId ?? null,
     post: r.postUnit ? { id: r.postUnit.id, name: r.postUnit.name } : null,
@@ -1365,7 +1366,7 @@ api.get('/companies/:id/instruction-records', async (req, res) => {
 api.post('/companies/:id/instruction-records', async (req, res) => {
   try {
     const companyId = req.params.id;
-    const { title, postUnitId, processId, driveDocId, folderPath, status } = req.body ?? {};
+    const { title, postUnitId, processId, driveDocId, folderPath, status, body } = req.body ?? {};
     if (!title) return void res.status(400).json({ error: 'title обовʼязковий' });
     const created = await prisma.instruction.create({
       data: {
@@ -1375,6 +1376,7 @@ api.post('/companies/:id/instruction-records', async (req, res) => {
         processId: processId || null,
         driveDocId: driveDocId || null,
         folderPath: folderPath || null,
+        body: body || null,
         status: status === 'ACTIVE' ? 'ACTIVE' : 'DRAFT',
       },
       include: instructionInclude,
@@ -1391,9 +1393,9 @@ api.patch('/instruction-records/:id', async (req, res) => {
   try {
     const existing = await prisma.instruction.findUnique({ where: { id: req.params.id }, select: { companyId: true } });
     if (!existing) return void res.status(404).json({ error: 'Інструкцію не знайдено' });
-    const { title, postUnitId, processId, driveDocId, folderPath, status } = req.body ?? {};
+    const { title, postUnitId, processId, driveDocId, folderPath, status, body } = req.body ?? {};
     // Зміна назви/змісту/статусу піднімає версію
-    const bumpVersion = title !== undefined || driveDocId !== undefined || status !== undefined;
+    const bumpVersion = title !== undefined || driveDocId !== undefined || status !== undefined || body !== undefined;
     const updated = await prisma.instruction.update({
       where: { id: req.params.id },
       data: {
@@ -1402,6 +1404,7 @@ api.patch('/instruction-records/:id', async (req, res) => {
         ...(processId !== undefined && { processId: processId || null }),
         ...(driveDocId !== undefined && { driveDocId: driveDocId || null }),
         ...(folderPath !== undefined && { folderPath: folderPath || null }),
+        ...(body !== undefined && { body: body || null }),
         ...(status !== undefined && { status: status === 'ACTIVE' ? 'ACTIVE' : 'DRAFT' }),
         ...(bumpVersion && { version: { increment: 1 } }),
       },

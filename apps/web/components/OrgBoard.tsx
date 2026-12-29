@@ -3,6 +3,7 @@ import { useRef, useState, useTransition } from 'react';
 import { toPng, toSvg } from 'html-to-image';
 import type { OrgUnit, Member, Statistic } from '@/lib/api';
 import { updateOrgUnit, addPost, deleteUnit, moveUnit } from '@/app/company/[id]/actions';
+import PostPanel from '@/components/PostPanel';
 
 // #214 Міні-графік тренду статистики на картці одиниці.
 function Sparkline({ stat }: { stat: Statistic }) {
@@ -104,6 +105,7 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
   const [scale, setScale] = useState(1);
   const [showPeople, setShowPeople] = useState(true);
   const boardRef = useRef<HTMLDivElement>(null);
+  const [openPostId, setOpenPostId] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
 
   // #218 Drag&drop: перенесення посади в інший підрозділ.
@@ -168,10 +170,10 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
         draggable
         onDragStart={() => setDraggedPost({ id: p.id, parentId: p.parentId ?? null })}
         onDragEnd={() => { setDraggedPost(null); setDropTarget(null); }}
-        title="Перетягни в інший підрозділ"
+        title="Клік — інструкція, перетягни — в інший підрозділ"
         style={{ fontSize: 11.5, background: 'hsl(var(--muted))', borderRadius: 6, padding: '3px 7px', marginBottom: 4, display: 'flex', justifyContent: 'space-between', gap: 6, cursor: 'grab', opacity: draggedPost?.id === p.id ? 0.4 : 1 }}
       >
-        <span>
+        <span onClick={() => setOpenPostId(p.id)} style={{ cursor: 'pointer' }} title="Відкрити посаду та інструкцію">
           {p.name}
           {showPeople && <span style={{ color: 'hsl(var(--muted-foreground))' }}> · {people.length ? people.join(', ') : 'вакансія'}</span>}
         </span>
@@ -233,10 +235,11 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
           {/* ── Верхівка: рада засновників і виконавчий директор ── */}
           <div style={{ position: 'relative', width: BOARD_W, height: 46 }}>
             <Chief x={groupX(COUNCIL.divisions)} name={COUNCIL.name} />
+            {/* Якщо в компанії є своя назва першої особи (напр. «Генеральний директор») — показуємо її. */}
             <Chief
               x={groupX(DEPUTIES.flatMap((d) => d.divisions))}
-              name={CEO.name}
-              holder={showPeople && leadership[0] ? peopleOf(leadership[0].id)[0] : undefined}
+              name={leadership.find((p) => /директор/i.test(p.name))?.name ?? CEO.name}
+              holder={showPeople ? peopleOf((leadership.find((p) => /директор/i.test(p.name)) ?? leadership[0])?.id ?? '')[0] : undefined}
             />
           </div>
 
@@ -385,6 +388,13 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
           </div>
         </div>
       </div>
+
+      {openPostId && (() => {
+        const post = units.find((u) => u.id === openPostId);
+        return post ? (
+          <PostPanel companyId={companyId} post={post} people={peopleOf(post.id)} onClose={() => setOpenPostId(null)} />
+        ) : null;
+      })()}
     </div>
   );
 }

@@ -10,7 +10,6 @@ export default function Sidebar({ isSuperadmin }: { isSuperadmin?: boolean }) {
 
   // Глобальні пункти — видно завжди
   const globalItems: Item[] = [
-    { icon: '🏢', label: 'Компанії', href: '/', active: path === '/' },
     { icon: '🩺', label: 'Логи', href: '/logs', active: path === '/logs' },
     // Тихий канал: пункт існує лише для супер-адміна (Ф4).
     ...(isSuperadmin ? [{ icon: '🔒', label: 'Тихий канал', href: '/redflags', active: path === '/redflags' }] : []),

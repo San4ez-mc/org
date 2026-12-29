@@ -386,6 +386,7 @@ model Instruction {
   process    Process?          @relation(fields: [processId], references: [id])
   title      String
   driveDocId String? // Google Doc з текстом інструкції
+  body       String? // текст інструкції прямо в платформі (для агентів, які не читають Drive)
   folderPath String? // шлях теки на Drive
   status     InstructionStatus @default(DRAFT)
   version    Int               @default(1)
