@@ -187,7 +187,8 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
     members.filter((m) => m.posts.some((p) => p.postUnitId === postId)).map((m) => ({ name: `${m.firstName} ${m.lastName ?? ''}`.trim(), isAgent: m.isAgent }));
 
   const admin = byBoard(7);
-  const leadership = admin ? childrenOf(admin.id, 'POST') : [];
+  // Керівні посади стоять або прямо у відділенні, або в його відділах.
+  const leadership = admin ? [...childrenOf(admin.id, 'POST'), ...childrenOf(admin.id, 'DEPARTMENT').flatMap((d) => childrenOf(d.id, 'POST'))] : [];
 
   const btn = { width: 30, height: 30, borderRadius: 8, border: '1px solid hsl(var(--border))', background: 'hsl(var(--card))', color: 'hsl(var(--foreground))', cursor: 'pointer', fontSize: 16 } as const;
 
