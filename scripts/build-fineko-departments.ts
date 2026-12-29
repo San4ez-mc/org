@@ -89,7 +89,9 @@ async function main() {
   for (const [post, dept] of Object.entries(PLACE)) {
     const unit = await prisma.orgUnit.findFirst({ where: { companyId, type: 'POST', name: post } });
     if (!unit) throw new Error(`Немає посади: ${post}`);
-    await prisma.orgUnit.update({ where: { id: unit.id }, data: { parentId: deptId.get(dept)! } });
+    // Переносимо лише те, що ще висить прямо на відділенні: пізніші переноси не чіпаємо.
+    const parent = await prisma.orgUnit.findUnique({ where: { id: unit.parentId! } });
+    if (parent?.type === 'DIVISION') await prisma.orgUnit.update({ where: { id: unit.id }, data: { parentId: deptId.get(dept)! } });
   }
 
   const readers = await prisma.orgUnit.findMany({

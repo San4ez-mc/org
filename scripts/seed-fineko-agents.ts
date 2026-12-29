@@ -63,10 +63,6 @@ async function main() {
         reportsToUnitId: p.reportsTo ? postId.get(p.reportsTo) ?? null : null,
       },
     });
-    // Посада вже є, але власник змінив відділення.
-    if (unit.parentId !== divisionId.get(p.div)) {
-      await prisma.orgUnit.update({ where: { id: unit.id }, data: { parentId: divisionId.get(p.div)! } });
-    }
     postId.set(p.post, unit.id);
 
     let member = await prisma.member.findFirst({ where: { companyId, firstName: p.who } });
