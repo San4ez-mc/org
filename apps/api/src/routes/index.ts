@@ -976,7 +976,7 @@ api.get('/members/by-telegram/:tgId', async (req, res) => {
 // ── Редагування орг-одиниць ───────────────────────────────
 api.patch('/org-units/:id', async (req, res) => {
   try {
-    const { name, ckp, unitStatus, salary, parentId } = req.body ?? {};
+    const { name, ckp, unitStatus, salary, parentId, headMemberId } = req.body ?? {};
     const validStatus = ['CURRENT', 'PLANNED', 'TESTING', 'DEPRECATED'];
 
     // #218 Переміщення (drag&drop): зміна батька. Новий батько має бути в тій самій
@@ -992,9 +992,17 @@ api.patch('/org-units/:id', async (req, res) => {
       moveData = { parentId: parent.id };
     }
 
+    // Відповідальний за відділ має бути людиною/агентом тієї самої компанії.
+    if (headMemberId) {
+      const target = await prisma.orgUnit.findUnique({ where: { id: req.params.id }, select: { companyId: true } });
+      const head = await prisma.member.findUnique({ where: { id: String(headMemberId) }, select: { companyId: true } });
+      if (!target || !head || head.companyId !== target.companyId) return void res.status(400).json({ error: 'Некоректний відповідальний' });
+    }
+
     const unit = await prisma.orgUnit.update({
       where: { id: req.params.id },
       data: {
+        ...(headMemberId !== undefined && { headMemberId: headMemberId || null }),
         ...(name !== undefined && { name }),
         ...(ckp !== undefined && { ckp }),
         ...(unitStatus !== undefined && validStatus.includes(unitStatus) && { unitStatus }), // #217
@@ -1298,6 +1306,8 @@ function shapeInstruction(r: any) {
     driveDocId: r.driveDocId ?? null,
     body: r.body ?? null,
     folderPath: r.folderPath ?? null,
+    source: r.source ?? null,
+    accessPostIds: r.accessPostIds ?? [],
     postUnitId: r.postUnitId ?? null,
     post: r.postUnit ? { id: r.postUnit.id, name: r.postUnit.name } : null,
     processId: r.processId ?? null,
@@ -1366,7 +1376,7 @@ api.get('/companies/:id/instruction-records', async (req, res) => {
 api.post('/companies/:id/instruction-records', async (req, res) => {
   try {
     const companyId = req.params.id;
-    const { title, postUnitId, processId, driveDocId, folderPath, status, body } = req.body ?? {};
+    const { title, postUnitId, processId, driveDocId, folderPath, status, body, accessPostIds } = req.body ?? {};
     if (!title) return void res.status(400).json({ error: 'title обовʼязковий' });
     const created = await prisma.instruction.create({
       data: {
@@ -1377,6 +1387,7 @@ api.post('/companies/:id/instruction-records', async (req, res) => {
         driveDocId: driveDocId || null,
         folderPath: folderPath || null,
         body: body || null,
+        ...(Array.isArray(accessPostIds) && { accessPostIds: accessPostIds.map(String) }),
         status: status === 'ACTIVE' ? 'ACTIVE' : 'DRAFT',
       },
       include: instructionInclude,
@@ -1393,7 +1404,7 @@ api.patch('/instruction-records/:id', async (req, res) => {
   try {
     const existing = await prisma.instruction.findUnique({ where: { id: req.params.id }, select: { companyId: true } });
     if (!existing) return void res.status(404).json({ error: 'Інструкцію не знайдено' });
-    const { title, postUnitId, processId, driveDocId, folderPath, status, body } = req.body ?? {};
+    const { title, postUnitId, processId, driveDocId, folderPath, status, body, accessPostIds } = req.body ?? {};
     // Зміна назви/змісту/статусу піднімає версію
     const bumpVersion = title !== undefined || driveDocId !== undefined || status !== undefined || body !== undefined;
     const updated = await prisma.instruction.update({
@@ -1405,6 +1416,7 @@ api.patch('/instruction-records/:id', async (req, res) => {
         ...(driveDocId !== undefined && { driveDocId: driveDocId || null }),
         ...(folderPath !== undefined && { folderPath: folderPath || null }),
         ...(body !== undefined && { body: body || null }),
+        ...(Array.isArray(accessPostIds) && { accessPostIds: accessPostIds.map(String) }),
         ...(status !== undefined && { status: status === 'ACTIVE' ? 'ACTIVE' : 'DRAFT' }),
         ...(bumpVersion && { version: { increment: 1 } }),
       },

@@ -6,17 +6,17 @@ import { getPostInstructions, savePostInstruction, updateOrgUnit, type PostInstr
 const field = { width: '100%', boxSizing: 'border-box', background: 'hsl(var(--background))', color: 'inherit', border: '1px solid hsl(var(--border))', borderRadius: 8, padding: '8px 10px', fontSize: 13 } as const;
 const label = { fontSize: 11.5, color: 'hsl(var(--muted-foreground))', margin: '10px 0 4px' } as const;
 
-type Draft = { id: string | null; title: string; body: string; status: 'DRAFT' | 'ACTIVE' };
+type Draft = { id: string | null; title: string; body: string; status: 'DRAFT' | 'ACTIVE'; access: string[]; source: string | null; onDrive: boolean };
 
 /** Картка посади: хто обіймає, ЦКП і тексти інструкцій. */
-export default function PostPanel({ companyId, post, people, onClose }: { companyId: string; post: OrgUnit; people: string[]; onClose: () => void }) {
+export default function PostPanel({ companyId, post, posts, people, onClose }: { companyId: string; post: OrgUnit; posts: OrgUnit[]; people: string[]; onClose: () => void }) {
   const [ckp, setCkp] = useState(post.ckp ?? '');
   const [items, setItems] = useState<Draft[] | null>(null);
   const [msg, setMsg] = useState('');
   const [pending, start] = useTransition();
 
-  const toDraft = (i: PostInstruction): Draft => ({ id: i.id, title: i.title, body: i.body ?? '', status: i.status });
-  const empty = (): Draft => ({ id: null, title: `Інструкція: ${post.name}`, body: '', status: 'DRAFT' });
+  const toDraft = (i: PostInstruction): Draft => ({ id: i.id, title: i.title, body: i.body ?? '', status: i.status, access: i.accessPostIds?.length ? i.accessPostIds : [post.id], source: i.source, onDrive: !i.body && !!i.driveDocId });
+  const empty = (): Draft => ({ id: null, title: `Інструкція: ${post.name}`, body: '', status: 'DRAFT', access: [post.id], source: null, onDrive: false });
 
   useEffect(() => {
     let alive = true;
@@ -33,7 +33,7 @@ export default function PostPanel({ companyId, post, people, onClose }: { compan
     setMsg('');
     start(async () => {
       try {
-        await savePostInstruction(companyId, post.id, d.id, { title: d.title, body: d.body, status: d.status });
+        await savePostInstruction(companyId, post.id, d.id, { title: d.title, body: d.body, status: d.status, accessPostIds: d.access });
         const list = await getPostInstructions(companyId, post.id);
         setItems(list.map(toDraft));
         setMsg('Збережено');
@@ -64,6 +64,22 @@ export default function PostPanel({ companyId, post, people, onClose }: { compan
           items.map((d, idx) => (
             <div key={d.id ?? 'new'} style={{ marginTop: 18 }}>
               <input value={d.title} onChange={(e) => patch(idx, { title: e.target.value })} style={{ ...field, fontWeight: 600 }} />
+              <div style={label}>
+                Де зберігається: <b>{d.onDrive ? 'Google Drive' : 'в системі'}</b>
+                {d.source && <> · Джерело: {d.source}</>}
+              </div>
+              <details style={{ fontSize: 12.5 }}>
+                <summary style={{ cursor: 'pointer' }}>
+                  Доступна посадам: {posts.filter((p) => d.access.includes(p.id)).map((p) => p.name).join(', ') || '—'}
+                </summary>
+                {posts.map((p) => (
+                  <label key={p.id} style={{ display: 'flex', gap: 6, margin: '4px 0 0 8px' }}>
+                    <input type="checkbox" checked={d.access.includes(p.id)}
+                      onChange={(e) => patch(idx, { access: e.target.checked ? [...d.access, p.id] : d.access.filter((x) => x !== p.id) })} />
+                    {p.name}
+                  </label>
+                ))}
+              </details>
               <textarea rows={18} value={d.body} onChange={(e) => patch(idx, { body: e.target.value })} placeholder="Текст інструкції"
                 style={{ ...field, marginTop: 8, fontFamily: 'inherit', lineHeight: 1.5 }} />
               <div style={{ display: 'flex', gap: 8, marginTop: 8, alignItems: 'center' }}>

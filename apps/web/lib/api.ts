@@ -32,6 +32,18 @@ export interface OrgUnit {
   boardNo: number | null;
   holderName: string | null;
   isVacant: boolean;
+  headMemberId?: string | null;
+}
+
+export interface InstructionRecord {
+  id: string;
+  title: string;
+  status: 'DRAFT' | 'ACTIVE';
+  body: string | null;
+  driveDocId: string | null;
+  source: string | null;
+  accessPostIds: string[];
+  postUnitId: string | null;
 }
 
 export interface ProcessStep {
@@ -272,4 +284,9 @@ export async function getSubCompanies(companyId: string): Promise<{ id: string; 
 /** На яку адресу клієнт має видати доступ до Диска — читається з живої конфігурації сервера. */
 export async function getDriveConnectionInfo(): Promise<import('@/components/DriveAccessGuide').DriveConnectionInfo> {
   return api('/drive/connection-info');
+}
+
+export async function getInstructionRecords(companyId: string): Promise<InstructionRecord[]> {
+  const data = await api<{ instructions: InstructionRecord[] }>(`/companies/${companyId}/instruction-records`);
+  return data.instructions;
 }

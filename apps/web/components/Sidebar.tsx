@@ -20,12 +20,12 @@ export default function Sidebar({ isSuperadmin }: { isSuperadmin?: boolean }) {
   const companyItems: Item[] = companyId
     ? [
         { icon: '🏠', label: 'Огляд', href: `/company/${companyId}`, active: path === `/company/${companyId}` },
+        { icon: '📄', label: 'Інструкції', href: `/company/${companyId}/instructions`, active: path.endsWith('/instructions') },
         { icon: '📁', label: 'Папка', href: `/company/${companyId}/folder`, active: path.endsWith('/folder') },
         { icon: '📊', label: 'Дашборд', href: `/company/${companyId}/dashboard`, active: path.endsWith('/dashboard') },
         { icon: '🗂️', label: 'Орг.структура', href: `/company/${companyId}/structure`, active: path.endsWith('/structure') },
         { icon: '⚙️', label: 'Процеси', href: `/company/${companyId}/processes`, active: path.includes('/processes') },
         { icon: '📈', label: 'Статистики', href: `/company/${companyId}/stats`, active: path.endsWith('/stats') },
-        { icon: '📄', label: 'Інструкції', href: `/company/${companyId}/instructions`, active: path.endsWith('/instructions') },
         { icon: '⬆️', label: 'Імпорт', href: `/company/${companyId}/import`, active: path.endsWith('/import') },
         { icon: '📓', label: 'Журнал', href: `/company/${companyId}/journal`, active: path.endsWith('/journal') },
         { icon: '🔬', label: 'Діагностика', href: `/company/${companyId}/health`, active: path.endsWith('/health') },
@@ -63,13 +63,13 @@ export default function Sidebar({ isSuperadmin }: { isSuperadmin?: boolean }) {
         {open ? '«' : '»'}
       </button>
 
-      {globalItems.map((it) => <NavLink key={it.label} item={it} open={open} />)}
+      {companyItems.map((it) => <NavLink key={it.label} item={it} open={open} />)}
 
       {companyId && (
         <div style={{ borderTop: '1px solid hsl(var(--border))', margin: '6px 4px' }} />
       )}
 
-      {companyItems.map((it) => <NavLink key={it.label} item={it} open={open} />)}
+      {globalItems.map((it) => <NavLink key={it.label} item={it} open={open} />)}
     </nav>
   );
 }

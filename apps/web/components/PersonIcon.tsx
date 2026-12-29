@@ -8,12 +8,12 @@ export default function PersonIcon({ agent, vacant }: { agent?: boolean; vacant?
       role="img"
       aria-label={label}
       style={{
-        display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 18px',
-        width: 18, height: 18, borderRadius: agent ? 5 : 9, color,
+        display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 34px',
+        width: 34, height: 34, borderRadius: agent ? 9 : 17, color,
         background: 'hsl(var(--background))', border: `1px ${vacant ? 'dashed' : 'solid'} ${color}`,
       }}
     >
-      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         {agent ? (
           <>
             <rect x="4" y="8" width="16" height="12" rx="3" />

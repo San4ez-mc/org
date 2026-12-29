@@ -66,7 +66,7 @@ export async function unassignPost(companyId: string, memberId: string, postUnit
   revalidatePath(`/company/${companyId}`);
 }
 
-export async function updateOrgUnit(companyId: string, unitId: string, data: { name?: string; ckp?: string }) {
+export async function updateOrgUnit(companyId: string, unitId: string, data: { name?: string; ckp?: string; headMemberId?: string | null; parentId?: string }) {
   await call(`/org-units/${unitId}`, 'PATCH', data);
   revalidatePath(`/company/${companyId}`);
   revalidatePath(`/company/${companyId}/structure`);
@@ -79,6 +79,11 @@ export async function addPost(companyId: string, parentId: string, name: string)
 }
 
 // #218 Перемістити посаду в інший підрозділ (drag&drop)
+export async function addDepartment(companyId: string, divisionId: string, name: string) {
+  await call(`/companies/${companyId}/org-units`, 'POST', { parentId: divisionId, name, type: 'DEPARTMENT', author: 'пульт' });
+  revalidatePath(`/company/${companyId}/structure`);
+}
+
 export async function moveUnit(companyId: string, unitId: string, parentId: string) {
   await call(`/org-units/${unitId}`, 'PATCH', { parentId, author: 'пульт' });
   revalidatePath(`/company/${companyId}/structure`);
@@ -338,6 +343,8 @@ export interface PostInstruction {
   version: number;
   body: string | null;
   driveDocId: string | null;
+  source: string | null;
+  accessPostIds: string[];
 }
 
 export async function getPostInstructions(companyId: string, postUnitId: string): Promise<PostInstruction[]> {
@@ -345,7 +352,7 @@ export async function getPostInstructions(companyId: string, postUnitId: string)
   return data.instructions;
 }
 
-export async function savePostInstruction(companyId: string, postUnitId: string, instructionId: string | null, data: { title: string; body: string; status: 'DRAFT' | 'ACTIVE' }) {
+export async function savePostInstruction(companyId: string, postUnitId: string, instructionId: string | null, data: { title: string; body: string; status: 'DRAFT' | 'ACTIVE'; accessPostIds?: string[] }) {
   if (!instructionId) {
     await call(`/companies/${companyId}/instruction-records`, 'POST', { ...data, postUnitId, author: 'пульт' });
     return;

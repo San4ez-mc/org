@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { toPng, toSvg } from 'html-to-image';
 import type { OrgUnit, Member, Statistic } from '@/lib/api';
-import { updateOrgUnit, addPost, deleteUnit, moveUnit } from '@/app/company/[id]/actions';
+import { updateOrgUnit, addDepartment, addPost, deleteUnit, moveUnit } from '@/app/company/[id]/actions';
 import PostPanel from '@/components/PostPanel';
 import PersonIcon from '@/components/PersonIcon';
 
@@ -134,6 +134,7 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
     if (restored) saveView(scale);
   }, [scale, restored]); // eslint-disable-line react-hooks/exhaustive-deps
   const [openPostId, setOpenPostId] = useState<string | null>(null);
+  const [editId, setEditId] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
 
   // #218 Drag&drop: перенесення посади в інший підрозділ.
@@ -213,6 +214,17 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
             </span>
           ))}
         </span>
+        <a
+          href={`/company/${companyId}/instructions?post=${p.id}`}
+          title={`Інструкції посади «${p.name}»`}
+          aria-label={`Інструкції посади ${p.name}`}
+          style={{ textDecoration: 'none', fontSize: 15, padding: '0 4px', alignSelf: 'flex-start' }}
+        >
+          📄
+        </a>
+        <button title="Редагувати посаду" aria-label={`Редагувати посаду ${p.name}`} onClick={() => setEditId(p.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '0 2px', fontSize: 13, alignSelf: 'flex-start' }}>
+          ✏️
+        </button>
         <button
           title="Видалити посаду"
           onClick={() => { if (confirm(`Видалити посаду «${p.name}»?`)) startDel(() => deleteUnit(companyId, p.id)); }}
@@ -221,6 +233,18 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
           ×
         </button>
       </div>
+    );
+  };
+
+  const AddDept = ({ divisionId }: { divisionId: string }) => {
+    const [, start] = useTransition();
+    return (
+      <button
+        onClick={() => { const name = prompt('Назва відділу')?.trim(); if (name) start(() => addDepartment(companyId, divisionId, name)); }}
+        style={{ background: 'none', border: '1px dashed hsl(var(--border))', color: 'hsl(var(--muted-foreground))', borderRadius: 6, padding: '3px 7px', fontSize: 11, cursor: 'pointer', width: '100%', marginTop: 4 }}
+      >
+        + відділ
+      </button>
     );
   };
 
@@ -339,8 +363,12 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
                           <div key={dep.id} style={{ display: 'flex', alignItems: 'flex-start' }}>
                             <div style={{ width: 16, height: 1.5, background: LINE, marginTop: 13, flex: '0 0 16px' }} />
                             <div {...dropProps(dep.id)} style={{ flex: 1, minWidth: 0, background: 'hsl(var(--background))', border: `1px solid ${dropTarget === dep.id ? 'hsl(var(--primary))' : 'hsl(var(--border))'}`, boxShadow: dropTarget === dep.id ? '0 0 0 1px hsl(var(--primary))' : 'none', borderRadius: 8, padding: 8 }}>
-                              <Editable companyId={companyId} unitId={dep.id} field="name" value={dep.name} />
+                              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
+                                <Editable companyId={companyId} unitId={dep.id} field="name" value={dep.name} bold />
+                                <button title="Редагувати відділ" aria-label={`Редагувати відділ ${dep.name}`} onClick={() => setEditId(dep.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontSize: 13, alignSelf: 'flex-start' }}>✏️</button>
+                              </div>
                               <Editable companyId={companyId} unitId={dep.id} field="ckp" value={dep.ckp ?? ''} prefix="ЦКП: " small />
+                              <DeptHead head={members.find((m) => m.id === dep.headMemberId)} />
                               {statOf(dep.id) && <Sparkline stat={statOf(dep.id)!} />}
 
                               {/* Секції — третій рівень. Своя спина, тонша: інакше
@@ -381,6 +409,7 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
                     {posts.length > 0 && <div style={{ fontSize: 10, color: 'hsl(var(--muted-foreground))', marginBottom: 4 }}>Посади:</div>}
                     {posts.map((p) => <PostChip key={p.id} p={p} />)}
                     <AddPost parentId={d.id} />
+                    <AddDept divisionId={d.id} />
                   </div>
                 </div>
               );
@@ -429,12 +458,83 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
         </div>
       </div>
 
+      {editId && units.find((u) => u.id === editId) && (
+        <UnitEditor companyId={companyId} unit={units.find((u) => u.id === editId)!} units={units} members={members} onClose={() => setEditId(null)} />
+      )}
       {openPostId && (() => {
         const post = units.find((u) => u.id === openPostId);
         return post ? (
-          <PostPanel companyId={companyId} post={post} people={peopleOf(post.id).map((h) => h.name)} onClose={() => setOpenPostId(null)} />
+          <PostPanel companyId={companyId} post={post} posts={units.filter((u) => u.type === 'POST')} people={peopleOf(post.id).map((h) => h.name)} onClose={() => setOpenPostId(null)} />
         ) : null;
       })()}
+    </div>
+  );
+}
+
+/** Відповідальний за відділ: людина чи агент. */
+function DeptHead({ head }: { head?: Member }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 5, margin: '5px 0', fontSize: 11.5, color: 'hsl(var(--muted-foreground))' }}>
+      <PersonIcon agent={head?.isAgent} vacant={!head} />
+      <span>Відповідальний: {head ? `${head.firstName} ${head.lastName ?? ''}`.trim() : 'не призначено'}</span>
+    </div>
+  );
+}
+
+/** Редактор відділу чи посади (олівець на картці). */
+function UnitEditor({ companyId, unit, units, members, onClose }: { companyId: string; unit: OrgUnit; units: OrgUnit[]; members: Member[]; onClose: () => void }) {
+  const isDept = unit.type === 'DEPARTMENT';
+  const [name, setName] = useState(unit.name);
+  const [ckp, setCkp] = useState(unit.ckp ?? '');
+  const [head, setHead] = useState(unit.headMemberId ?? '');
+  const [parent, setParent] = useState(unit.parentId ?? '');
+  const [error, setError] = useState('');
+  const [pending, start] = useTransition();
+  const parents = units.filter((u) => u.type === 'DIVISION' || (!isDept && (u.type === 'DEPARTMENT' || u.type === 'SECTION')));
+  const field = { width: '100%', boxSizing: 'border-box', background: 'hsl(var(--background))', color: 'inherit', border: '1px solid hsl(var(--border))', borderRadius: 8, padding: '8px 10px', fontSize: 13, marginTop: 4 } as const;
+  const label = { display: 'block', fontSize: 11.5, color: 'hsl(var(--muted-foreground))', marginTop: 10 } as const;
+
+  const save = () => start(async () => {
+    try {
+      await updateOrgUnit(companyId, unit.id, {
+        name: name.trim(),
+        ckp,
+        ...(isDept && { headMemberId: head || null }),
+        ...(parent && parent !== unit.parentId && { parentId: parent }),
+      });
+      onClose();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  });
+
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(440px, 100%)', background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 12, padding: 18 }}>
+        <div style={{ fontSize: 15, fontWeight: 700 }}>{isDept ? 'Редагувати відділ' : 'Редагувати посаду'}</div>
+        <label style={label}>Назва<input value={name} onChange={(e) => setName(e.target.value)} style={field} /></label>
+        <label style={label}>ЦКП<textarea rows={3} value={ckp} onChange={(e) => setCkp(e.target.value)} style={field} /></label>
+        <label style={label}>
+          {isDept ? 'Відділення' : 'Де стоїть'}
+          <select value={parent} onChange={(e) => setParent(e.target.value)} style={field}>
+            {parents.map((u) => <option key={u.id} value={u.id}>{u.type === 'DIVISION' ? `${u.boardNo}. ${u.name}` : `— ${u.name}`}</option>)}
+          </select>
+        </label>
+        {isDept && (
+          <label style={label}>
+            Відповідальний
+            <select value={head} onChange={(e) => setHead(e.target.value)} style={field}>
+              <option value="">не призначено</option>
+              {members.map((m) => <option key={m.id} value={m.id}>{`${m.firstName} ${m.lastName ?? ''}`.trim()}</option>)}
+            </select>
+          </label>
+        )}
+        {error && <div style={label}>{error}</div>}
+        <div style={{ display: 'flex', gap: 8, marginTop: 14, justifyContent: 'flex-end' }}>
+          <button onClick={onClose} style={{ ...field, width: 'auto', cursor: 'pointer' }}>Скасувати</button>
+          <button disabled={pending || !name.trim()} onClick={save} style={{ background: 'hsl(var(--primary))', color: '#fff', border: 'none', borderRadius: 8, padding: '8px 16px', fontSize: 13, cursor: 'pointer', marginTop: 4 }}>{pending ? 'Зберігаю…' : 'Зберегти'}</button>
+        </div>
+      </div>
     </div>
   );
 }
