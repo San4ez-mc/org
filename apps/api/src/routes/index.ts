@@ -976,7 +976,7 @@ api.get('/members/by-telegram/:tgId', async (req, res) => {
 // ── Редагування орг-одиниць ───────────────────────────────
 api.patch('/org-units/:id', async (req, res) => {
   try {
-    const { name, ckp, unitStatus, salary, parentId, headMemberId } = req.body ?? {};
+    const { name, ckp, unitStatus, salary, parentId, headMemberId, reportsToUnitId } = req.body ?? {};
     const validStatus = ['CURRENT', 'PLANNED', 'TESTING', 'DEPRECATED'];
 
     // #218 Переміщення (drag&drop): зміна батька. Новий батько має бути в тій самій
@@ -999,9 +999,21 @@ api.patch('/org-units/:id', async (req, res) => {
       if (!target || !head || head.companyId !== target.companyId) return void res.status(400).json({ error: 'Некоректний відповідальний' });
     }
 
+    // Керівник посади: інша посада тієї самої компанії, без кола в підпорядкуванні.
+    if (reportsToUnitId) {
+      const target = await prisma.orgUnit.findUnique({ where: { id: req.params.id }, select: { companyId: true, type: true } });
+      let boss = await prisma.orgUnit.findUnique({ where: { id: String(reportsToUnitId) }, select: { id: true, companyId: true, type: true, reportsToUnitId: true } });
+      if (!target || target.type !== 'POST' || !boss || boss.type !== 'POST' || boss.companyId !== target.companyId) return void res.status(400).json({ error: 'Некоректний керівник' });
+      for (let n = 0; boss && n < 20; n++) {
+        if (boss.id === req.params.id) return void res.status(422).json({ error: 'Виходить коло в підпорядкуванні' });
+        boss = boss.reportsToUnitId ? await prisma.orgUnit.findUnique({ where: { id: boss.reportsToUnitId }, select: { id: true, companyId: true, type: true, reportsToUnitId: true } }) : null;
+      }
+    }
+
     const unit = await prisma.orgUnit.update({
       where: { id: req.params.id },
       data: {
+        ...(reportsToUnitId !== undefined && { reportsToUnitId: reportsToUnitId || null }),
         ...(headMemberId !== undefined && { headMemberId: headMemberId || null }),
         ...(name !== undefined && { name }),
         ...(ckp !== undefined && { ckp }),

@@ -67,7 +67,7 @@ export async function unassignPost(companyId: string, memberId: string, postUnit
   revalidatePath(`/company/${companyId}`);
 }
 
-export async function updateOrgUnit(companyId: string, unitId: string, data: { name?: string; ckp?: string; headMemberId?: string | null; parentId?: string }) {
+export async function updateOrgUnit(companyId: string, unitId: string, data: { name?: string; ckp?: string; headMemberId?: string | null; parentId?: string; reportsToUnitId?: string | null }) {
   await call(`/org-units/${unitId}`, 'PATCH', data);
   revalidatePath(`/company/${companyId}`);
   revalidatePath(`/company/${companyId}/structure`);

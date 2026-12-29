@@ -387,7 +387,7 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
                     <button title="Редагувати відділення" aria-label={`Редагувати відділення ${d.name}`} onClick={() => setEditId(d.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontSize: 13 }}>✏️</button>
                     <button title="Згорнути колонку" aria-label={`Згорнути відділення ${d.name}`} aria-expanded onClick={() => toggle(n)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '0 2px', fontSize: 14, color: 'hsl(var(--muted-foreground))' }}>◂</button>
                   </div>
-                  <DeptHead head={members.find((m) => m.id === d.headMemberId)} label="Керівник відділення" empty="Керівника поки немає" />
+                  <HeadSelect companyId={companyId} unit={d} members={members} label="Керівник відділення" empty="Керівника поки немає" />
                   {statOf(d.id) && <Sparkline stat={statOf(d.id)!} />}
 
                   {/* Відділи висять на спині відділення — видно, що вони його частина,
@@ -409,7 +409,7 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
                                 <button title="Редагувати відділ" aria-label={`Редагувати відділ ${dep.name}`} onClick={() => setEditId(dep.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontSize: 13, alignSelf: 'flex-start' }}>✏️</button>
                               </div>
                               <Editable companyId={companyId} unitId={dep.id} field="ckp" value={dep.ckp ?? ''} prefix="ЦКП: " small />
-                              <DeptHead head={members.find((m) => m.id === dep.headMemberId)} />
+                              <HeadSelect companyId={companyId} unit={dep} members={members} />
                               {statOf(dep.id) && <Sparkline stat={statOf(dep.id)!} />}
 
                               {/* Секції — третій рівень. Своя спина, тонша: інакше
@@ -513,13 +513,25 @@ export default function OrgBoard({ units, members, companyId, statistics = [], c
   );
 }
 
-/** Відповідальний за відділ: людина чи агент. */
-function DeptHead({ head, label = 'Відповідальний', empty = 'Відповідального поки немає' }: { head?: Member; label?: string; empty?: string }) {
+/** Керівник відділення чи відділу: вибирається зі списку працівників прямо на картці. */
+function HeadSelect({ companyId, unit, members, label = 'Відповідальний', empty = 'Відповідального поки немає' }: { companyId: string; unit: OrgUnit; members: Member[]; label?: string; empty?: string }) {
+  const [pending, start] = useTransition();
+  const head = members.find((m) => m.id === unit.headMemberId);
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 5, margin: '5px 0', fontSize: 11.5, color: 'hsl(var(--muted-foreground))' }}>
+    <label style={{ display: 'flex', alignItems: 'center', gap: 5, margin: '5px 0', fontSize: 11.5, color: 'hsl(var(--muted-foreground))' }}>
       <PersonIcon agent={head?.isAgent} vacant={!head} />
-      <span>{head ? `${label}: ${head.firstName} ${head.lastName ?? ''}`.trim() : empty}</span>
-    </div>
+      <select
+        aria-label={`${label}: ${unit.name}`}
+        title={label}
+        value={unit.headMemberId ?? ''}
+        disabled={pending}
+        onChange={(e) => { const id = e.target.value || null; start(() => updateOrgUnit(companyId, unit.id, { headMemberId: id })); }}
+        style={{ flex: 1, minWidth: 0, background: 'transparent', color: 'inherit', border: '1px solid hsl(var(--border))', borderRadius: 6, padding: '3px 4px', fontSize: 11.5, cursor: 'pointer' }}
+      >
+        <option value="">{empty}</option>
+        {members.map((m) => <option key={m.id} value={m.id}>{`${m.firstName} ${m.lastName ?? ''}`.trim()}</option>)}
+      </select>
+    </label>
   );
 }
 
@@ -532,6 +544,12 @@ function UnitEditor({ companyId, unit, units, members, onClose }: { companyId: s
   const [ckp, setCkp] = useState(unit.ckp ?? '');
   const [head, setHead] = useState(unit.headMemberId ?? '');
   const [parent, setParent] = useState(unit.parentId ?? '');
+  const [boss, setBoss] = useState(unit.reportsToUnitId ?? '');
+  // Керівника посади вибираємо серед працівників: «імʼя — посада», бо в одного може бути кілька посад.
+  const bosses = units.filter((u) => u.type === 'POST' && u.id !== unit.id).flatMap((u) => {
+    const who = members.filter((m) => m.posts.some((p) => p.postUnitId === u.id)).map((m) => `${m.firstName} ${m.lastName ?? ''}`.trim()).join(', ');
+    return who || u.id === unit.reportsToUnitId ? [{ id: u.id, label: `${who || 'вакансія'} — ${u.name}` }] : [];
+  });
   const [error, setError] = useState('');
   const [pending, start] = useTransition();
   const parents = units.filter((u) => u.type === 'DIVISION' || (!isDept && (u.type === 'DEPARTMENT' || u.type === 'SECTION')));
@@ -544,6 +562,7 @@ function UnitEditor({ companyId, unit, units, members, onClose }: { companyId: s
         name: name.trim(),
         ckp,
         ...(hasHead && { headMemberId: head || null }),
+        ...(!hasHead && boss !== (unit.reportsToUnitId ?? '') && { reportsToUnitId: boss || null }),
         ...(!isDivision && parent && parent !== unit.parentId && { parentId: parent }),
       });
       onClose();
@@ -563,6 +582,15 @@ function UnitEditor({ companyId, unit, units, members, onClose }: { companyId: s
             {isDept ? 'Відділення' : 'Де стоїть'}
             <select value={parent} onChange={(e) => setParent(e.target.value)} style={field}>
               {parents.map((u) => <option key={u.id} value={u.id}>{u.type === 'DIVISION' ? `${u.boardNo}. ${u.name}` : `— ${u.name}`}</option>)}
+            </select>
+          </label>
+        )}
+        {!hasHead && (
+          <label style={label}>
+            Керівник
+            <select value={boss} onChange={(e) => setBoss(e.target.value)} style={field}>
+              <option value="">Керівника поки немає</option>
+              {bosses.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
             </select>
           </label>
         )}

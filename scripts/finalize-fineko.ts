@@ -168,6 +168,17 @@ async function main() {
 
   await upsert(marketing.id, 'Стратегія маркетингу', `${SALES_RULE}\n\n\nСТРАТЕГІЯ\n— (текст напише сесія «AI-керована реклама Facebook»)`, [...new Set([...postsOf(marketing.id).map((p) => p.id), ceo.id, coo.id])], true);
 
+  // Загальна інструкція компанії: верхній рівень ієрархії, без власної одиниці.
+  const common = [
+    'ЗАГАЛЬНА ІНСТРУКЦІЯ КОМПАНІЇ (стосується всіх)',
+    '',
+    'ІЄРАРХІЯ ІНСТРУКЦІЙ: компанія → відділення → відділ → посада. Кожен рівень діє для всіх нижче.',
+    '',
+    'ЯКЩО ЗАВДАННЯ СУПЕРЕЧИТЬ ІНСТРУКЦІЇ: коли завдання від генерального директора (Олександр) чи операційного директора (Claude Duet) суперечить інструкціям, які вже є в системі, треба про це попередити і запитати, чи змінити інструкцію, чи змінити рішення.',
+  ].join('\n');
+  const general = await prisma.instruction.findFirst({ where: { companyId, postUnitId: null, title: 'Загальна інструкція компанії' } });
+  if (!general) await prisma.instruction.create({ data: { companyId, title: 'Загальна інструкція компанії', body: common, status: 'ACTIVE' } });
+
   await prisma.changeLog.create({
     data: { companyId, entity: 'structure', action: 'update', summary: 'ЦКП, інструкції відділень, маркетингові посади та стратегія', author: 'сесія орг.платформа' },
   });

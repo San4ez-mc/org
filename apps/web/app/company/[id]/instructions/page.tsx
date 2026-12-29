@@ -32,8 +32,25 @@ export default async function InstructionsPage({ params, searchParams }: { param
   const departments = division ? units.filter((u) => u.type === 'DEPARTMENT' && within(u.id, division.id)) : [];
   const posts = division ? units.filter((u) => u.type === 'POST' && within(u.id, (dept ?? division).id)) : [];
   const scope = selected ?? dept ?? division;
-  const accessOf = (r: (typeof records)[number]) => (r.accessPostIds.length ? r.accessPostIds : r.postUnitId ? [r.postUnitId] : []);
-  const shown = scope ? records.filter((r) => [r.postUnitId, ...accessOf(r)].some((id) => within(id, scope.id))) : records;
+  // Ієрархія: компанія → відділення → відділ → посада; кожен рівень діє для всіх нижче.
+  const levelOf = (r: (typeof records)[number]) => {
+    const t = r.postUnitId ? byId.get(r.postUnitId)?.type : undefined;
+    return !r.postUnitId ? 0 : t === 'DIVISION' ? 1 : t === 'DEPARTMENT' || t === 'SECTION' ? 2 : 3;
+  };
+  const allPosts = units.filter((u) => u.type === 'POST');
+  /** Посади, на які інструкція діє вже через своє місце в ієрархії. */
+  const inherited = (r: (typeof records)[number]) => allPosts.filter((p) => !r.postUnitId || within(p.id, r.postUnitId)).map((p) => p.id);
+  const applies = (r: (typeof records)[number]) =>
+    !r.postUnitId // загальна — всім
+    || within(scope!.id, r.postUnitId) // успадкована згори
+    || [r.postUnitId, ...r.accessPostIds].some((id) => within(id, scope!.id)); // своя, нижча або відкрита галочкою
+  const shown = (scope ? records.filter(applies) : records).slice().sort((x, y) => levelOf(x) - levelOf(y) || x.title.localeCompare(y.title, 'uk'));
+  const LEVELS = ['Для всієї компанії', 'Відділення', 'Відділи', 'Посади'];
+  const reach = (r: (typeof records)[number]) => {
+    const extra = r.accessPostIds.filter((id) => !inherited(r).includes(id));
+    const where = !r.postUnitId ? 'усі посади' : levelOf(r) === 3 ? names([r.postUnitId]) : `усі посади: ${names([r.postUnitId])}`;
+    return extra.length ? `${where}; також ${names(extra)}` : where;
+  };
   const base = `/company/${params.id}/instructions`;
   const groups = divisions
     .map((d) => ({ name: `${d.boardNo}. ${d.name}`, posts: units.filter((u) => u.type === 'POST' && within(u.id, d.id)).map((u) => ({ id: u.id, name: u.name })) }))
@@ -43,7 +60,7 @@ export default async function InstructionsPage({ params, searchParams }: { param
   return (
     <div>
       <CompanyHeader company={company} />
-      <h2 style={{ fontSize: 16, fontWeight: 600, margin: '4px 0 6px' }}>Посадові інструкції</h2>
+      <h2 style={{ fontSize: 16, fontWeight: 600, margin: '4px 0 6px' }}>Інструкції</h2>
       {[
         { label: 'Відділення', items: divisions, active: division?.id, all: base, href: (id: string) => `${base}?div=${id}`, show: true },
         { label: 'Відділ', items: departments, active: dept?.id, all: `${base}?div=${division?.id}`, href: (id: string) => `${base}?dept=${id}`, show: !!division },
@@ -58,11 +75,15 @@ export default async function InstructionsPage({ params, searchParams }: { param
       ))}
 
       {!shown.length && <p style={muted}>{scope ? `Тут ще немає інструкцій: ${scope.name}.` : 'Інструкцій у системі ще немає.'}</p>}
-      {shown.map((r) => (
+      {LEVELS.map((level, n) => (
+        <section key={level} style={{ marginLeft: n * 16 }}>
+          <h3 style={{ fontSize: 13.5, fontWeight: 600, margin: '14px 0 6px' }}>{n + 1}. {level}</h3>
+          {!shown.some((r) => levelOf(r) === n) && <p style={{ ...muted, margin: '0 0 6px' }}>Інструкцій цього рівня поки немає.</p>}
+          {shown.filter((r) => levelOf(r) === n).map((r) => (
         <details key={r.id} style={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 'var(--radius)', padding: '10px 14px', marginBottom: 8 }}>
           <summary style={{ cursor: 'pointer' }}>
             <span style={{ fontSize: 14, fontWeight: 600 }}>{r.title}</span>
-            <div style={muted}>Доступна посадам: {names(accessOf(r))}</div>
+            <div style={muted}>Діє для: {reach(r)}</div>
             <div style={muted}>
               Де зберігається: {!r.body && r.driveDocId ? 'Google Drive' : 'в системі'} · {r.status === 'ACTIVE' ? 'діюча' : 'чернетка'}
               {r.source ? ` · джерело: ${r.source}` : ''}
@@ -73,8 +94,10 @@ export default async function InstructionsPage({ params, searchParams }: { param
           ) : r.driveDocId ? (
             <a href={`https://docs.google.com/document/d/${r.driveDocId}`} target="_blank" rel="noreferrer" style={{ fontSize: 13 }}>Відкрити на Drive</a>
           ) : null}
-          <AccessPicker companyId={params.id} instructionId={r.id} groups={groups} checked={accessOf(r)} />
+          <AccessPicker companyId={params.id} instructionId={r.id} groups={groups} checked={r.accessPostIds} locked={inherited(r)} />
         </details>
+          ))}
+        </section>
       ))}
 
       {!scope && (
