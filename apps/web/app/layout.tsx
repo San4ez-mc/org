@@ -26,10 +26,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   }
 
   return (
-    <html lang="uk" className={`dark ${ui.variable}`} suppressHydrationWarning>
+    <html lang="uk" className={ui.variable} suppressHydrationWarning>
       <body>
-        {/* Тема застосовується до першого малювання, щоб не блимало. */}
-        <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('org_theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.classList.toggle('dark',t==='dark')}catch(e){}" }} />
+        {/* Обрана людиною тема, до першого малювання. Атрибут data-theme React не чіпає,
+            тож вона однакова на всіх сторінках; без вибору завжди темна. */}
+        <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('org_theme')==='light')document.documentElement.setAttribute('data-theme','light')}catch(e){}" }} />
         <AppShell companies={companies} user={displayUser()} isSuperadmin={isSuperadmin}>{children}</AppShell>
       </body>
     </html>

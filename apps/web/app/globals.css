@@ -2,27 +2,11 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Одна палітра на дві теми. Акцент один (фіолетовий); зелений, жовтий, червоний — лише статуси. */
+/* Одна палітра на дві теми; темна за замовчуванням, світлу вмикає лише користувач. Акцент один (фіолетовий); зелений, жовтий, червоний — лише статуси. */
 :root {
-  --background: 220 23% 97%;
-  --foreground: 222 30% 12%;
-  --card: 0 0% 100%;
-  --card-foreground: 222 30% 12%;
-  --muted: 220 20% 93%;
-  --muted-foreground: 219 15% 38%;
-  --border: 220 16% 82%;
-  --primary: 251 68% 54%;
-  --primary-foreground: 0 0% 100%;
-  --link: 251 68% 50%;
-  --ring: 251 68% 54%;
-  --success: 135 55% 28%;
-  --warning: 38 90% 30%;
-  --danger: 0 65% 42%;
-  --danger-solid: 0 65% 45%;
   --radius: 0.5rem;
-  color-scheme: light;
-}
-.dark {
+  --primary-foreground: 0 0% 100%;
+  --danger-solid: 0 65% 45%;
   --background: 222 22% 9%;
   --foreground: 220 23% 95%;
   --card: 221 21% 13%;
@@ -39,6 +23,24 @@
   color-scheme: dark;
 }
 
+:root[data-theme='light'] {
+  --background: 220 23% 97%;
+  --foreground: 222 30% 12%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 30% 12%;
+  --muted: 220 20% 93%;
+  --muted-foreground: 219 15% 38%;
+  --border: 220 16% 82%;
+  --primary: 251 68% 54%;
+  --primary-foreground: 0 0% 100%;
+  --link: 251 68% 50%;
+  --ring: 251 68% 54%;
+  --success: 135 55% 28%;
+  --warning: 38 90% 30%;
+  --danger: 0 65% 42%;
+  --danger-solid: 0 65% 45%;
+  color-scheme: light;
+}
 * {
   border-color: hsl(var(--border));
 }
